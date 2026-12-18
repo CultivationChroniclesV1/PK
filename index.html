@@ -1,0 +1,294 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" type="text/css" href="css/styles.css">
+    <link rel="stylesheet" type="text/css" href="css/dark.css">
+    <meta name="theme-color" content="#111a18">
+    <title>Cultivation Chronicles</title>
+</head>
+<body id="body" class="dark cultivation-app">
+    <div class="w3-margin game-shell">
+        <header class="cultivation-header">
+            <div class="sect-mark" aria-hidden="true">道</div>
+            <div class="sect-title">
+                <p class="eyebrow">A LIFE OF CULTIVATION</p>
+                <h1>Cultivation Chronicles</h1>
+                <p class="sect-subtitle">Walk the mortal path. Refine your qi. Seek the Dao.</p>
+            </div>
+            <div class="realm-card" aria-live="polite">
+                <div class="realm-card-top"><span id="realmName">Qi Gathering</span><span class="realm-seal">REALM</span></div>
+                <div class="realm-progress"><span id="realmProgress"></span></div>
+                <div class="realm-stats"><span><b id="qiDisplay">0</b> qi</span><span>Dao insight <b id="daoDisplay">0</b></span></div>
+            </div>
+        </header>
+        <main class="game-layout">
+            <div class="panel w3-padding sidebar-panel">
+                <span id="deathText">
+                    <div class="death-title">Your mortal lifespan has ended</div>
+                    <div class="sidebar-element muted">The cycle awaits. Rebirth before your final breath.</div>
+                </span>
+                <p id="saveStatus" class="save-status" role="status" aria-live="polite">Connecting to the spirit archive…</p>
+
+                <div class="age-card"><span class="eyebrow">MORTAL AGE</span><strong><span id="ageDisplay">14</span><small> years</small></strong><span class="muted">Day <b id="dayDisplay">0</b> · Lifespan <b id="lifespanDisplay">70</b> years</span></div>
+
+                <div class="sidebar-actions">
+                    <button id="pauseButton" class="w3-button button" onClick="setPause()">Pause</button>
+                    <div id="automation" class="automation-controls">
+                        <label class="auto-toggle"><input type="checkbox" id="autoPromote"><span>Auto-promote</span></label>
+                        <label class="auto-toggle"><input type="checkbox" id="autoLearn"><span>Auto-cultivate</span></label>
+                    </div>
+                </div>
+
+                <div class="treasury-balance" id="coinDisplay">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+                <div class="muted">Spirit stone treasury</div>
+
+                <ul class="economy-list sidebar-element">
+                    <li><span class="net-label">Flow / day: </span><b id="signDisplay"></b><span id="netDisplay">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </span></li>
+                    <li><span class="income-label">Gathered / day: </span><span id="incomeDisplay">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </span></li>
+                    <li><span class="expense-label">Upkeep / day: </span><span id="expenseDisplay">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </span></li>
+                </ul>
+
+                <span id="quickTaskDisplay">
+                    <div class="small-margin inline job progress-bar progressBar">
+                        <div class="progress-fill progressFill" style="background-color:rgb(225, 165, 0)"></div>
+                        <div class="progress-text name">Task</div>
+                    </div>
+                    <div class="sidebar-element muted">Current path</div>
+
+                    <div class="small-margin inline skill progress-bar progressBar">
+                        <div class="progress-fill progressFill" style="background-color:rgb(225, 165, 0)"></div>
+                        <div class="progress-text name">Task</div>
+                    </div>
+                    <div class="sidebar-element muted">Current scripture</div>
+                </span>
+
+                <div class="vitality-readout">Vitality <strong id="happinessDisplay"></strong></div>
+                <div class="muted sidebar-element">Nourishes all cultivation</div>
+
+                <span id="evilInfo">
+                    <div class="demonic-readout">Demonic qi <strong id="evilDisplay"></strong></div>
+                    <div class="muted sidebar-element">Feeds forbidden arts</div>
+                </span>
+
+                <!--
+                <span id="scheduling">
+                    <div style="font-size: large">Scheduling</div>
+                    <div style="color: gray" class="sidebar-element">Schedule time to jobs/skills</div>
+                    <span style="height: 30px">
+                        <p style="width: 5px">Jobs</br>(32%)</p>
+                        <input id="schedulingSlider" class="slider" type="range" min="0" max="100" value="0">
+                        <p style="width: 5px">Skills</br>(68%)</p>
+                    </span>
+                </span>
+                -->
+
+                <span id="timeWarping">
+                    <div class="warp-readout">Time dilation <strong id="timeWarpingDisplay"></strong></div>
+                    <div class="muted">Accelerates the passage of days</div>
+                    <button id="timeWarpingButton" class="w3-button button sidebar-element" onClick="setTimeWarping()">Enable warp</button>
+                </span>
+            </div>
+
+            <div class="panel w3-margin-left tab-bar">
+                <div class="w3-button w3-bar-item tabButton" id="jobTabButton" onClick="setTab(this, 'jobs')">Paths</div>
+                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'skills')">Dao arts</div>
+                <div class="w3-button w3-bar-item tabButton" id="shopTabButton" onClick="setTab(this, 'shop')">Spirit market</div>
+                <div class="w3-button w3-bar-item tabButton" id="rebirthTabButton" onClick="setTab(this, 'rebirth')">Ascension</div>
+                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'settings')" style="float: right">Settings</div>
+            </div>
+
+            <div class="panel w3-margin-left w3-margin-top w3-padding content-panel">
+                <template class="headerRowTaskTemplate">
+                    <tr>
+                        <th class="category">Cultivation</th>
+                        <th>Stage</th>
+                        <th class="valueType">Yield / day</th>
+                        <th>Qi / day</th>
+                        <th>Qi to next</th>
+                        <th class="maxLevel">Peak</th>
+                        <th class="skipSkill">Skip</th>
+                    </tr>
+                </template>
+
+                <template class="headerRowItemTemplate">
+                    <tr>
+                        <th class="category">Treasure</th>
+                        <th>Attuned</th>
+                        <th>Spirit effect</th>
+                        <th>Upkeep / day</th>
+                    </tr>
+                </template>
+
+                <template class="rowTaskTemplate">
+                    <tr>
+                        <td>
+                            <div class="progress-bar progressBar tooltip">
+                                <div class="progress-fill progressFill"></div>
+                                <div class="progress-text name">Task</div>
+                                <span class="tooltipText"></span>
+                            </div>
+                        </td>
+                        <td class="level">Level</td>
+                        <td class="value">
+                            <div class="effect"></div>
+                            <div class="income">
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                            </div>
+                        </td>
+                        <td class="xpGain">Xp/day</td>
+                        <td class="xpLeft">Xp left</td>
+                        <td class="maxLevel">Max level</td>
+                        <td class="skipSkill">
+                            <input class="checkbox" type="checkbox"></input>
+                        </td>
+                    </tr>
+                </template>
+
+                <template class="rowItemTemplate">
+                    <tr>
+                        <td>
+
+                            <button class="button item-button tooltip">
+                                <span class="name"></span>
+                                <span class="tooltipText">tooltip</span>
+                            </button>
+
+                        </td>
+                        <td>
+                            <div class="w3-border w3-circle" style="width: 40px; height: 40px; padding: 7px">
+                                <div class="active w3-circle" style="width: 24px; height: 24px;"></div>
+                            </div>
+                        </td>
+                        <td class="effect"></td>
+                        <td class="expense">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </td>
+                    </tr>
+                </template>
+
+                <template class="requiredRowTemplate">
+                    <td class="w3-text-gray" style="padding-left: 16px" colspan=5>
+                        Required:
+                        <span class="value" colspan=5>
+                            <span class="levels"></span>
+                            <span class="coins">
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                            </span>
+                            <span style="color: rgb(200, 0, 0)" class="evil"></span>
+                        </span>
+                    </td>
+                </template>
+
+                <div class="tab" id="jobs">
+                    <table id="jobTable" class="w3-table w3-bordered">
+                    </table>
+                </div>
+
+                <div class="tab" id="skills">
+                    <table id="skillTable" class="w3-table w3-bordered">
+                    </table>
+                </div>
+
+                <div class="tab" id="shop">
+                    <table id="itemTable" class="w3-table w3-bordered">
+                    </table>
+                </div>
+
+                <div class="tab" id="rebirth">
+                    <ul>
+                        <li style="margin: 8px;">
+                            On your 25th year, an ancient jade token finds its way into your keeping. Its carved Dao script glimmers faintly when you cultivate.
+                        </li>
+                        <li style="margin: 8px;" id="rebirthNote1">
+                            At age 45, a hidden seal awakens on the token. The jade warms in your palm, revealing a path beyond mortal limits.
+                        </li>
+                        <li style="margin: 8px;" id="rebirthNote2">
+                            <div style="margin-bottom: 8px">
+                                At age 65, the token opens into a swirling inner world. The final tribulation approaches; one touch may begin a new life.
+                            </div>
+                            <i style="color: grey">
+                                Ascending resets this life’s stages and spirit stones, while your highest attainments strengthen the next life’s cultivation. A deeper tribulation may await at age 200...
+                            </i>
+                            </br>
+                            <button class="w3-button button" onClick="rebirthOne()">Begin ascension</button>
+                            </br>
+                        </li>
+                        <li style="margin: 8px;" id="rebirthNote3">
+                            <div style="margin-bottom: 8px;">
+                                At age 200, the jade token reveals a forbidden Dao. Its power promises another path, but demands a complete return to the beginning.
+                            </div>
+                            <i style="color: rgb(200, 0, 0)">
+                                Embracing this path resets your stages and spirit stones, unlocks forbidden arts, and grants
+                                <b><span id="evilGainDisplay"></span> demonic qi</b> for future lives.
+                            </i>
+                            </br>
+                                <button class="w3-button button" onClick="rebirthTwo()">Embrace the forbidden Dao</button>
+                            </br>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="tab" id="settings">
+                    <ul>
+                        <li>
+                            <h2>Spirit archive · Base64 save code</h2>
+                            <p>Backups are encoded JSON save states. The game itself autosaves only to this browser’s IndexedDB.</p>
+                            <textarea id="saveCode" rows="5" spellcheck="false" autocomplete="off" placeholder="Generate a code or paste a save code here"></textarea>
+                            <div class="settings-actions">
+                                <button class="w3-button button" type="button" onClick="exportGameData()">Generate save code</button>
+                                <button class="w3-button button" type="button" onClick="copySaveCode()">Copy code</button>
+                                <button class="w3-button button" type="button" onClick="importGameData()">Import code</button>
+                            </div>
+                        </li>
+                        <li>
+                            <h2>Display</h2>
+                            <button class="w3-button button" type="button" onClick="toggleFullscreen()">Enter fullscreen / fit screen</button>
+                            <button class="w3-button button" type="button" onClick="setLightDarkMode()">Toggle cultivation theme</button>
+                        </li>
+                        <li>
+                            <h2>Return to the beginning</h2>
+                            <button class="w3-button button w3-red" onClick="resetGameData()">Reset this save</button>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+
+<script type="text/javascript" src="js/HackTimer.js"></script>
+<script type="text/javascript" src="js/classes.js"></script>
+<script type="text/javascript" src="js/main.js"></script>
+
+</html>

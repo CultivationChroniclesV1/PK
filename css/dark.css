@@ -1,0 +1,98 @@
+.cultivation-app:not(.dark) {
+    color-scheme: light;
+    --ink: #342d21;
+    --muted: #716753;
+    --panel: #efe7d4;
+    --panel-raised: #f7f0df;
+    --panel-deep: #e5dbc4;
+    --line: #c9b990;
+    --jade: #3a7752;
+    --jade-deep: #6b9b70;
+    --gold: #8d6a25;
+    --red: #a64b3f;
+    --shadow: 0 10px 24px rgb(65 48 19 / 12%);
+    color: var(--ink);
+    background:
+        radial-gradient(ellipse at 75% 0%, rgb(183 163 106 / 18%), transparent 45%),
+        linear-gradient(145deg, #e7deca, #f3ecd9 58%, #e0d4bc);
+}
+
+.cultivation-app:not(.dark) .cultivation-header {
+    border-color: #b89a5a;
+    background: linear-gradient(105deg, #e1d3b2, #efe5ce 58%, #ddd0b2);
+}
+
+.cultivation-app:not(.dark) .sect-title h1,
+.cultivation-app:not(.dark) .realm-card-top,
+.cultivation-app:not(.dark) .age-card strong,
+.cultivation-app:not(.dark) .settings-list h2 {
+    color: #59451d;
+}
+
+.cultivation-app:not(.dark) .realm-card {
+    background: rgb(255 255 255 / 28%);
+}
+
+.cultivation-app:not(.dark) .realm-progress {
+    background: #d3c7ac;
+}
+
+.cultivation-app:not(.dark) .panel {
+    background: linear-gradient(155deg, var(--panel-raised), var(--panel));
+}
+
+.cultivation-app:not(.dark) .w3-button {
+    color: #342d21;
+    background: linear-gradient(180deg, #eee1bf, #dfd0a6);
+}
+
+.cultivation-app:not(.dark) .w3-blue-gray,
+.cultivation-app:not(.dark) .tabButton.w3-blue-gray {
+    background: linear-gradient(180deg, #d6e0cb, #c0d0b9);
+}
+
+.cultivation-app:not(.dark) .w3-red {
+    color: #fff;
+    background: linear-gradient(180deg, #a64b3f, #813c35);
+}
+
+.cultivation-app:not(.dark) .w3-table th {
+    color: #4a3c20;
+    background: #e4dcc7;
+}
+
+.cultivation-app:not(.dark) .w3-table .headerRow th {
+    color: #fff7e2 !important;
+    background: linear-gradient(90deg, #648265, #47664e) !important;
+}
+
+.cultivation-app:not(.dark) .w3-table tr:hover td {
+    background: rgb(74 120 79 / 8%);
+}
+
+.cultivation-app:not(.dark) .item-button {
+    color: var(--ink);
+    background: #e8dfca;
+}
+
+.cultivation-app:not(.dark) .tooltip .tooltipText {
+    color: #f3ead7;
+    background: #2b342d;
+}
+
+.cultivation-app:not(.dark) #saveCode {
+    color: var(--ink);
+}
+
+.cultivation-app:not(.dark) .story-list li,
+.cultivation-app:not(.dark) .settings-list li {
+    background: rgb(255 255 255 / 25%);
+}
+
+.cultivation-app:not(.dark) .progress-bar {
+    background: #d2c8b3;
+}
+
+.cultivation-app:not(.dark) .progress-text {
+    color: #fff8df;
+}
