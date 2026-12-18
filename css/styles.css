@@ -1,0 +1,290 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background-color: rgb(243, 243, 243);
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+button,
+input {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+.game-shell {
+    max-width: 1500px;
+    margin: 16px auto;
+    padding: 0 16px;
+}
+
+.game-layout {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    grid-template-areas:
+        "sidebar tabs"
+        "sidebar content";
+    gap: 16px;
+    align-items: start;
+}
+
+.sidebar-panel {
+    grid-area: sidebar;
+    min-width: 0;
+}
+
+.tab-bar {
+    grid-area: tabs;
+    min-height: 40px;
+    overflow: hidden;
+}
+
+.content-panel {
+    grid-area: content;
+    min-width: 0;
+    overflow-x: auto;
+}
+
+.panel {
+    background-color: white;
+}
+
+.w3-margin {
+    margin: 16px;
+}
+
+.w3-padding {
+    padding: 8px 16px;
+}
+
+.w3-margin-left {
+    margin-left: 0;
+}
+
+.w3-margin-top {
+    margin-top: 0;
+}
+
+.w3-button {
+    display: inline-block;
+    border: 0;
+    padding: 8px 16px;
+    text-align: center;
+    vertical-align: middle;
+    color: inherit;
+    background-color: transparent;
+    text-decoration: none;
+}
+
+.w3-button:hover {
+    background-color: rgb(220, 220, 220);
+}
+
+.w3-bar-item {
+    width: 100px;
+    height: 40px;
+    text-align: center;
+}
+
+.w3-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.w3-table th,
+.w3-table td {
+    padding: 8px;
+    text-align: left;
+}
+
+.w3-bordered tr {
+    border-bottom: 1px solid rgb(221, 221, 221);
+}
+
+.w3-border {
+    border: 1px solid rgb(204, 204, 204);
+}
+
+.w3-circle {
+    border-radius: 50%;
+}
+
+.w3-text-gray {
+    color: gray;
+}
+
+.w3-red {
+    color: white;
+    background-color: rgb(244, 67, 54);
+}
+
+td {
+    vertical-align: middle !important;
+}
+
+.current {
+    background-color: orange !important;
+}
+
+.progress-text {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    padding: 5px;
+    color: white;
+}
+
+.progress-bar {
+    position: relative;
+    width: 200px;
+    background-color: rgb(12, 101, 173);
+    cursor: pointer;
+}
+
+.progress-fill {
+    height: 30px;
+    background-color: rgb(46, 148, 231);
+}
+
+.hidden,
+.hiddenTask {
+    display: none !important;
+}
+
+.button {
+    border: 1px solid black !important;
+}
+
+.item-button {
+    width: 200px;
+    height: 40px;
+    padding: 8px;
+    background-color: white;
+    text-align: center;
+}
+
+.item-button:hover {
+    cursor: pointer;
+    background-color: rgb(192, 192, 192);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+    outline: 2px solid #2783c5;
+    outline-offset: 2px;
+}
+
+.scroll {
+    overflow-y: auto;
+}
+
+.tooltip {
+    position: relative;
+    display: inline-block;
+}
+
+.tooltip .tooltipText {
+    position: absolute;
+    z-index: 1;
+    top: -5px;
+    left: 105%;
+    width: 240px;
+    padding: 10px 0;
+    border-radius: 6px;
+    color: #fff;
+    background-color: #000;
+    text-align: center;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.5s;
+}
+
+.tooltip:hover .tooltipText {
+    visibility: visible;
+    opacity: 0.8;
+}
+
+.sidebar-element {
+    margin-bottom: 16px;
+}
+
+.save-status {
+    min-height: 1.2em;
+    margin: 8px 0 16px;
+    color: #31713b;
+    font-size: 0.9rem;
+}
+
+.save-status.error {
+    color: #d33;
+}
+
+.slidecontainer {
+    width: 100%;
+}
+
+.slider {
+    width: 50%;
+    height: 15px;
+    border-radius: 5px;
+    background: #d3d3d3;
+    outline: none;
+    opacity: 0.7;
+    transition: opacity 0.2s;
+    appearance: none;
+}
+
+.slider:hover {
+    opacity: 1;
+}
+
+.slider::-webkit-slider-thumb {
+    width: 25px;
+    height: 25px;
+    border-radius: 50%;
+    background: #4caf50;
+    cursor: pointer;
+    appearance: none;
+}
+
+.slider::-moz-range-thumb {
+    width: 25px;
+    height: 25px;
+    border: 0;
+    border-radius: 50%;
+    background: #4caf50;
+    cursor: pointer;
+}
+
+.inline {
+    display: inline-block;
+}
+
+.small-margin {
+    margin-bottom: 2px;
+}
+
+@media (max-width: 900px) {
+    .game-layout {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "sidebar"
+            "tabs"
+            "content";
+    }
+
+    .tab-bar {
+        display: flex;
+        flex-wrap: wrap;
+    }
+
+    .tab-bar .w3-button {
+        flex: 1 1 100px;
+    }
+}
