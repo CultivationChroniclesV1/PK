@@ -3,7 +3,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <link rel="icon" href="data:,">
-    <link rel="stylesheet" type="text/css" href="node_modules/@fortawesome/fontawesome-free/css/all.min.css">
     <link rel="stylesheet" type="text/css" href="css/styles.css">
     <link rel="stylesheet" type="text/css" href="css/dark.css">
     <meta name="theme-color" content="#111a18">
@@ -23,7 +22,7 @@
                 <div class="realm-progress"><span id="realmProgress"></span></div>
                 <div class="realm-stats"><span>Stage <b id="stageDisplay">1</b> / 12</span><span><b id="qiDisplay">0</b> qi</span></div>
                 <div class="realm-stats"><span>Dao insight <b id="daoDisplay">0</b></span><span><b id="qiRateDisplay">0</b> qi / day</span></div>
-                <button id="breakthroughButton" class="w3-button button hidden" type="button" onClick="attemptBreakthrough()">Attempt breakthrough</button>
+                <p class="realm-note">Breakthroughs happen automatically at stage 12.</p>
             </div>
         </header>
         <div id="mobileStatus" class="mobile-status" aria-label="Cultivator status">
@@ -48,18 +47,18 @@
         </div>
         <main class="game-layout">
             <div class="panel w3-padding sidebar-panel">
-                <span id="deathText">
+                <div id="deathText">
                     <div class="death-title">Your mortal lifespan has ended</div>
                     <div class="sidebar-element muted">The cycle awaits. Rebirth before your final breath.</div>
-                </span>
+                </div>
                 <div class="age-card"><span class="eyebrow">MORTAL AGE</span><strong><span id="ageDisplay">14</span><small> years</small></strong><span class="muted">Day <b id="dayDisplay">0</b> · Lifespan <b id="lifespanDisplay">70</b> years</span></div>
 
                 <div class="sidebar-actions">
                     <button id="pauseButton" class="w3-button button" onClick="setPause()">Pause</button>
                     <button id="inventoryButton" class="w3-button button" onClick="openPanel('inventory')">Invt</button>
                     <div id="automation" class="automation-controls">
-                        <label class="auto-toggle"><input type="checkbox" id="autoPromote"><span>Auto-promote</span></label>
-                        <label class="auto-toggle"><input type="checkbox" id="autoLearn"><span>Auto-cultivate</span></label>
+                        <label class="auto-toggle"><input type="checkbox" id="autoPromote"><span>Automatically promote to the next eligible job</span></label>
+                        <label class="auto-toggle"><input type="checkbox" id="autoLearn"><span>Automatically train the lowest-level Dao practice</span></label>
                     </div>
                 </div>
 
@@ -97,13 +96,13 @@
                         <div class="progress-fill progressFill" style="background-color:rgb(225, 165, 0)"></div>
                         <div class="progress-text name">Task</div>
                     </div>
-                    <div class="sidebar-element muted">Current path</div>
+                    <div class="sidebar-element muted quick-job-label">Current job</div>
 
                     <div class="small-margin inline skill progress-bar progressBar">
                         <div class="progress-fill progressFill" style="background-color:rgb(225, 165, 0)"></div>
                         <div class="progress-text name">Task</div>
                     </div>
-                    <div class="sidebar-element muted">Current scripture</div>
+                    <div class="sidebar-element muted quick-skill-label">Current path</div>
                 </span>
 
                 <div class="vitality-readout">Attributes</div>
@@ -141,7 +140,7 @@
             </div>
 
             <div class="panel w3-margin-left tab-bar">
-                <div class="w3-button w3-bar-item tabButton" id="jobTabButton" onClick="setTab(this, 'jobs')">Jobs</div>
+                <div class="w3-button w3-bar-item tabButton" id="jobTabButton" onClick="setTab(this, 'jobs')">Job</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'skills')">Paths</div>
                 <div class="w3-button w3-bar-item tabButton" id="huntTabButton" onClick="setTab(this, 'hunting')">Hunt</div>
                 <div class="w3-button w3-bar-item tabButton" id="shopTabButton" onClick="setTab(this, 'shop')">Market</div>
@@ -242,14 +241,13 @@
                 </template>
 
                 <div class="tab" id="jobs">
-                    <h2>Jobs</h2>
+                    <h2>Job</h2>
                     <table id="jobTable" class="w3-table w3-bordered">
                     </table>
                 </div>
 
                 <div class="tab" id="skills">
                     <h2>Paths</h2>
-                    <div id="realmPathList" class="realm-path-list"></div>
                     <table id="skillTable" class="w3-table w3-bordered">
                     </table>
                 </div>
@@ -350,7 +348,7 @@
                     <ul>
                         <li>
                             <h2>Automation</h2>
-                            <p>These controls are also available in the sidebar on desktop.</p>
+                            <p>Job promotion and Dao practice training can be automated independently.</p>
                             <div id="settingsAutomation"></div>
                         </li>
                         <li>
