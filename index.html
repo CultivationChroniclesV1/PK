@@ -20,7 +20,9 @@
             <div class="realm-card" aria-live="polite">
                 <div class="realm-card-top"><span id="realmName">Qi Gathering</span><span class="realm-seal">REALM</span></div>
                 <div class="realm-progress"><span id="realmProgress"></span></div>
-                <div class="realm-stats"><span><b id="qiDisplay">0</b> qi</span><span>Dao insight <b id="daoDisplay">0</b></span></div>
+                <div class="realm-stats"><span>Stage <b id="stageDisplay">1</b> / 12</span><span><b id="qiDisplay">0</b> qi</span></div>
+                <div class="realm-stats"><span>Dao insight <b id="daoDisplay">0</b></span><span><b id="qiRateDisplay">0</b> qi / day</span></div>
+                <button id="breakthroughButton" class="w3-button button hidden" type="button" onClick="attemptBreakthrough()">Attempt breakthrough</button>
             </div>
         </header>
         <main class="game-layout">
@@ -35,6 +37,7 @@
 
                 <div class="sidebar-actions">
                     <button id="pauseButton" class="w3-button button" onClick="setPause()">Pause</button>
+                    <button id="inventoryButton" class="w3-button button" onClick="openPanel('inventory')">Inventory</button>
                     <div id="automation" class="automation-controls">
                         <label class="auto-toggle"><input type="checkbox" id="autoPromote"><span>Auto-promote</span></label>
                         <label class="auto-toggle"><input type="checkbox" id="autoLearn"><span>Auto-cultivate</span></label>
@@ -84,8 +87,14 @@
                     <div class="sidebar-element muted">Current scripture</div>
                 </span>
 
-                <div class="vitality-readout">Vitality <strong id="happinessDisplay"></strong></div>
-                <div class="muted sidebar-element">Nourishes all cultivation</div>
+                <button class="vitality-readout stats-trigger" type="button" onClick="openPanel('stats')">Attributes <strong>View</strong></button>
+                <div class="attribute-summary">
+                    <span>Strength <b id="strengthDisplay">1</b></span>
+                    <button class="attribute-link" type="button" onClick="openPanel('stats')">Vitality <b id="vitalityDisplay">1</b></button>
+                    <span>Dodge <b id="dodgeDisplay">0%</b></span>
+                </div>
+                <div class="vitality-readout">Cultivation focus <strong id="focusDisplay">1.0</strong></div>
+                <div class="muted sidebar-element">Improves practice gain</div>
 
                 <span id="evilInfo">
                     <div class="demonic-readout">Demonic qi <strong id="evilDisplay"></strong></div>
@@ -114,7 +123,9 @@
             <div class="panel w3-margin-left tab-bar">
                 <div class="w3-button w3-bar-item tabButton" id="jobTabButton" onClick="setTab(this, 'jobs')">Paths</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'skills')">Dao arts</div>
-                <div class="w3-button w3-bar-item tabButton" id="shopTabButton" onClick="setTab(this, 'shop')">Spirit market</div>
+                <div class="w3-button w3-bar-item tabButton" id="huntTabButton" onClick="setTab(this, 'hunting')">Hunt</div>
+                <div class="w3-button w3-bar-item tabButton" id="shopTabButton" onClick="setTab(this, 'shop')">Market</div>
+                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'chronicle')">Story / Battle Log</div>
                 <div class="w3-button w3-bar-item tabButton" id="rebirthTabButton" onClick="setTab(this, 'rebirth')">Ascension</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'settings')" style="float: right">Settings</div>
             </div>
@@ -125,8 +136,8 @@
                         <th class="category">Cultivation</th>
                         <th>Stage</th>
                         <th class="valueType">Yield / day</th>
-                        <th>Qi / day</th>
-                        <th>Qi to next</th>
+                        <th>Practice / day</th>
+                        <th>Practice to next</th>
                         <th class="maxLevel">Peak</th>
                         <th class="skipSkill">Skip</th>
                     </tr>
@@ -160,8 +171,8 @@
                                 <span></span>
                             </div>
                         </td>
-                        <td class="xpGain">Xp/day</td>
-                        <td class="xpLeft">Xp left</td>
+                        <td class="xpGain">Practice / day</td>
+                        <td class="xpLeft">Practice to next</td>
                         <td class="maxLevel">Max level</td>
                         <td class="skipSkill">
                             <input class="checkbox" type="checkbox"></input>
@@ -211,6 +222,9 @@
                 </template>
 
                 <div class="tab" id="jobs">
+                    <h2>Cultivation Paths</h2>
+                    <p class="muted">Unlock each path when your lifetime qi threshold is reached, then spend spirit stones to strengthen both work and cultivation.</p>
+                    <div id="pathUpgradeList" class="inventory-list"></div>
                     <table id="jobTable" class="w3-table w3-bordered">
                     </table>
                 </div>
@@ -221,8 +235,36 @@
                 </div>
 
                 <div class="tab" id="shop">
+                    <h2>Spirit Market</h2>
+                    <div id="huntMarket" class="inventory-list"></div>
                     <table id="itemTable" class="w3-table w3-bordered">
                     </table>
+                </div>
+
+                <div class="tab" id="hunting">
+                    <h2>Hunting Grounds</h2>
+                    <p class="muted">Defeat beasts for spirit stones and a chance to find equipment. Combat wounds recover; only the end of your lifespan ends a life.</p>
+                    <div id="huntList" class="hunt-list"></div>
+                </div>
+
+                <div class="tab" id="inventory">
+                    <h2>Inventory</h2>
+                    <div id="inventoryList" class="inventory-list"></div>
+                </div>
+
+                <div class="tab" id="chronicle">
+                    <div class="log-tabs">
+                        <button class="w3-button log-tab-button selected" type="button" onClick="showLog('story')">Story Log</button>
+                        <button class="w3-button log-tab-button" type="button" onClick="showLog('battle')">Battle Log</button>
+                    </div>
+                    <section class="log-column" id="storyLogPanel">
+                        <h3>Story Log</h3>
+                        <div id="storyLog" class="log-list"></div>
+                    </section>
+                    <section class="log-column hidden" id="battleLogPanel">
+                        <h3>Battle Log</h3>
+                        <div id="battleLog" class="log-list"></div>
+                    </section>
                 </div>
 
                 <div class="tab" id="rebirth">
@@ -285,10 +327,30 @@
             </div>
         </main>
     </div>
+    <dialog id="rewardDialog" class="reward-dialog">
+        <form method="dialog">
+            <button class="dialog-close" aria-label="Close">×</button>
+            <h2 id="rewardTitle">Hunt rewards</h2>
+            <div id="rewardDetails"></div>
+        </form>
+    </dialog>
+    <dialog id="statsDialog" class="reward-dialog">
+        <form method="dialog">
+            <button class="dialog-close" aria-label="Close">×</button>
+            <h2>Character Attributes</h2>
+            <div class="stats-list">
+                <div>Strength <b id="statsStrength">1</b><span>Improves hunting damage.</span></div>
+                <div>Vitality <b id="statsVitality">1</b><span>Increases combat health, not lifespan.</span></div>
+                <div>Dodge <b id="statsDodge">0%</b><span>Chance to avoid an enemy attack.</span></div>
+                <div>Health <b id="healthDisplay">100 / 100</b><span>Restores between hunts.</span></div>
+            </div>
+        </form>
+    </dialog>
 </body>
 
 <script type="text/javascript" src="js/HackTimer.js"></script>
 <script type="text/javascript" src="js/classes.js"></script>
+<script type="text/javascript" src="js/items.js"></script>
 <script type="text/javascript" src="js/main.js"></script>
 
 </html>
