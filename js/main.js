@@ -26,7 +26,12 @@ var gameData = {
     battleLog: [],
     lastLoggedYear: 14,
     huntCount: 0,
-    pathUpgrades: {},
+    playerHp: 300,
+    selectedEnemy: null,
+    activePath: "Mortal Meridian",
+    marketOffers: [],
+    marketRefreshAt: 0,
+    autoSellDuplicates: true,
 }
 
 var tempData = {}
@@ -46,10 +51,17 @@ const saveStoreName = "cultivation-saves"
 const saveRecordKey = "main-save"
 const saveFormatName = "cultivation-chronicles-save"
 const saveFormatVersion = 1
+const marketRefreshInterval = 60 * 60 * 1000
 
 let saveDatabasePromise
 let saveBlocked = false
 let lastUiUpdate = 0
+let activeHuntStartedAt = 0
+let huntPausedAt = null
+let lastHuntUiUpdate = 0
+let lastMarketUiUpdate = 0
+let lastRenderedHuntStrength = null
+let lastRenderedPathState = null
 
 const permanentUnlocks = ["Scheduling", "Shop", "Automation", "Quick task display"]
 
@@ -218,10 +230,16 @@ const cultivationRealms = [
     {name: "Immortal Ascendant", threshold: 240},
 ]
 
-const pathUpgrades = [
-    {name: "Spirit-Gathering Meridian", description: "Refine qi more efficiently through a clearer meridian.", qiRequired: 0, price: 120, qiBonus: 0.10, stoneBonus: 0.05},
-    {name: "Sect Trade Route", description: "Open a reliable route for spirit-stone earnings.", qiRequired: 500, price: 600, qiBonus: 0.05, stoneBonus: 0.20},
-    {name: "Twin Dao Foundation", description: "Balance worldly work with inner cultivation.", qiRequired: 2500, price: 2400, qiBonus: 0.20, stoneBonus: 0.20},
+const realmPaths = [
+    {name: "Mortal Meridian", realm: 0, stage: 1, strength: 10, qiBonus: 0.02, description: "A steady path for the first breath of qi."},
+    {name: "Iron Body Path", realm: 0, stage: 6, strength: 16, qiBonus: 0.04, description: "Temper the body before seeking higher realms."},
+    {name: "Qi Gathering Path", realm: 1, stage: 1, strength: 24, qiBonus: 0.07, description: "Draw qi through every meridian."},
+    {name: "Jade Foundation Path", realm: 1, stage: 7, strength: 36, qiBonus: 0.1, description: "Set a stable foundation for future breakthroughs."},
+    {name: "Golden Core Path", realm: 2, stage: 1, strength: 48, qiBonus: 0.14, description: "Condense the core and refine qi with precision."},
+    {name: "Nascent Soul Path", realm: 3, stage: 1, strength: 64, qiBonus: 0.19, description: "Nourish the soul beyond the limits of the body."},
+    {name: "Spirit Severing Path", realm: 4, stage: 1, strength: 82, qiBonus: 0.25, description: "Cut away worldly bonds and sharpen the Dao."},
+    {name: "Dao Seeking Path", realm: 5, stage: 1, strength: 102, qiBonus: 0.32, description: "Seek the origin of the laws that shape the realms."},
+    {name: "Immortal Ascendant Path", realm: 6, stage: 1, strength: 130, qiBonus: 0.4, description: "Walk beyond the mortal heavens."},
 ]
 
 const headerRowColors = {
@@ -339,10 +357,8 @@ function getStageQiRequirement() {
 function getQiPerDay() {
     const meditation = gameData.taskData["Meditation"]?.level || 0
     const currentArtLevel = gameData.currentSkill?.level || 0
-    const pathBonus = pathUpgrades
-        .filter(upgrade => gameData.pathUpgrades[upgrade.name])
-        .reduce((bonus, upgrade) => bonus + upgrade.qiBonus, 0)
-    return (2 + meditation * 0.05 + currentArtLevel * 0.01) * (1 + pathBonus)
+    const activePath = realmPaths.find(path => path.name === gameData.activePath)
+    return (2 + meditation * 0.05 + currentArtLevel * 0.01) * (1 + (activePath?.qiBonus || 0))
 }
 
 function gainCultivationQi() {
@@ -353,7 +369,7 @@ function gainCultivationQi() {
     if (gameData.qi >= getStageQiRequirement()) {
         gameData.qi -= getStageQiRequirement()
         gameData.stage += 1
-        addStoryEntry(`Your Dao arts gather enough qi to advance to stage ${gameData.stage} of ${cultivationRealms[gameData.realmIndex].name}.`)
+        renderRealmPaths()
         renderHunting()
     }
 }
@@ -454,12 +470,6 @@ function getCultivationFocus() {
     return meditationEffect() * butlerEffect() * gameData.currentProperty.getEffect()
 }
 
-function getPathStoneMultiplier() {
-    return 1 + pathUpgrades
-        .filter(upgrade => gameData.pathUpgrades[upgrade.name])
-        .reduce((bonus, upgrade) => bonus + upgrade.stoneBonus, 0)
-}
-
 function getEvil() {
     return gameData.evil
 }
@@ -519,7 +529,7 @@ function goBankrupt() {
 }
 
 function setTab(element, selectedTab) {
-
+    if (selectedTab === "hunting" && !isHuntingUnlocked()) selectedTab = "jobs"
     var tabs = Array.prototype.slice.call(document.getElementsByClassName("tab"))
     tabs.forEach(function(tab) {
         tab.style.display = "none"
@@ -551,18 +561,24 @@ function showLog(type) {
     const storyPanel = document.getElementById("storyLogPanel")
     const battlePanel = document.getElementById("battleLogPanel")
     const isStory = type === "story"
-    storyPanel.classList.toggle("hidden", !isStory)
-    battlePanel.classList.toggle("hidden", isStory)
+    const mobile = window.matchMedia("(max-width: 760px)").matches
+    storyPanel.classList.toggle("hidden", mobile && !isStory)
+    battlePanel.classList.toggle("hidden", mobile && isStory)
     document.querySelectorAll(".log-tab-button").forEach((button, index) => {
         button.classList.toggle("selected", index === (isStory ? 0 : 1))
     })
 }
 
+function showMarket(type) {
+    const isMisc = type === "misc"
+    document.getElementById("marketMisc").classList.toggle("hidden", !isMisc)
+    document.getElementById("marketItems").classList.toggle("hidden", isMisc)
+    document.querySelectorAll(".market-switch-button").forEach((button, index) => {
+        button.classList.toggle("selected", index === (isMisc ? 0 : 1))
+    })
+}
+
 function openPanel(panelName) {
-    if (panelName === "stats") {
-        document.getElementById("statsDialog").showModal()
-        return
-    }
     const buttons = Array.from(document.querySelectorAll(".tabButton"))
     const buttonByPanel = {
         inventory: document.getElementById("inventoryButton"),
@@ -570,52 +586,9 @@ function openPanel(panelName) {
     setTab(buttonByPanel[panelName] || buttons[0], panelName)
 }
 
-function buyPathUpgrade(name) {
-    const upgrade = pathUpgrades.find(candidate => candidate.name === name)
-    if (!upgrade || gameData.pathUpgrades[name] || gameData.totalQi < upgrade.qiRequired || gameData.coins < upgrade.price) return
-    gameData.coins -= upgrade.price
-    gameData.pathUpgrades[name] = true
-    addStoryEntry(`Unlocked the ${upgrade.name} path for ${upgrade.price} spirit stones. Its qi requirement was met without spending qi.`)
-    updateUI()
-    renderPathUpgrades()
-}
-
-function renderPathUpgrades() {
-    const list = document.getElementById("pathUpgradeList")
-    list.replaceChildren()
-    pathUpgrades.forEach(upgrade => {
-        const card = document.createElement("article")
-        card.className = "inventory-card"
-        const title = document.createElement("div")
-        title.className = "inventory-card-title"
-        title.textContent = upgrade.name
-        const description = document.createElement("p")
-        description.textContent = `${upgrade.description} +${Math.round(upgrade.qiBonus * 100)}% qi, +${Math.round(upgrade.stoneBonus * 100)}% spirit stones. Requires ${format(upgrade.qiRequired)} qi gathered this life.`
-        const button = document.createElement("button")
-        button.className = "w3-button"
-        button.dataset.pathUpgrade = upgrade.name
-        button.dataset.price = upgrade.price
-        button.dataset.qiRequired = upgrade.qiRequired
-        button.textContent = gameData.pathUpgrades[upgrade.name] ? "Unlocked" : `Unlock · ${upgrade.price} spirit stones`
-        button.disabled = Boolean(gameData.pathUpgrades[upgrade.name])
-            || gameData.totalQi < upgrade.qiRequired
-            || gameData.coins < upgrade.price
-        button.onclick = () => buyPathUpgrade(upgrade.name)
-        card.append(title, description, button)
-        list.appendChild(card)
-    })
-}
-
 function updateMarketButtonStates() {
-    document.querySelectorAll("[data-path-upgrade]").forEach(button => {
-        const name = button.dataset.pathUpgrade
-        const isUnlocked = Boolean(gameData.pathUpgrades[name])
-        button.disabled = isUnlocked || gameData.totalQi < Number(button.dataset.qiRequired)
-            || gameData.coins < Number(button.dataset.price)
-        button.textContent = isUnlocked ? "Unlocked" : `Unlock · ${button.dataset.price} spirit stones`
-    })
-    document.querySelectorAll("[data-hunt-price]").forEach(button => {
-        button.disabled = gameData.coins < Number(button.dataset.huntPrice)
+    document.querySelectorAll("[data-market-price]").forEach(button => {
+        button.disabled = gameData.coins < Number(button.dataset.marketPrice)
     })
 }
 
@@ -663,74 +636,264 @@ function getAttributes() {
     return {strength, vitality, dodge, maxHealth}
 }
 
-function huntEnemy(enemyName) {
-    const enemy = huntEnemyData.find(candidate => candidate.name === enemyName)
-    if (!enemy || !isEnemyUnlocked(enemy)) return
-
-    const stats = getAttributes()
-    let enemyHealth = enemy.hp * (1 + gameData.realmIndex * 0.25)
-    let playerHealth = stats.maxHealth
-    const playerDamage = Math.max(1, stats.strength * 4)
-    while (enemyHealth > 0 && playerHealth > 0) {
-        enemyHealth -= playerDamage
-        if (enemyHealth > 0 && Math.random() >= stats.dodge) playerHealth -= enemy.damage
-    }
-
-    gameData.huntCount += 1
-    if (enemyHealth <= 0) {
-        const stones = Math.round(enemy.stones * (1 + gameData.realmIndex * 0.2))
-        gameData.coins += stones
-        const droppedItem = enemy.drops
-            .map(name => huntItemData[name])
-            .find(item => Math.random() < item.dropChance)
-        const reward = droppedItem ? addInventoryItem(droppedItem) : null
-        addBattleEntry({
-            result: "victory",
-            year: daysToYears(gameData.days),
-            enemy: enemy.name,
-            message: `Victory against ${enemy.name}. Gained ${format(stones)} spirit stones${reward ? ` and found ${reward.name} (${formatItemStats(reward.stats)}).` : "."}`,
-            item: reward?.name || null,
-        })
-        if (reward) renderInventory()
-        addStoryEntry(`You returned from the hunt after defeating ${enemy.name}${reward ? ` and discovering ${reward.name}` : ""}.`)
-    } else {
-        addBattleEntry({
-            result: "defeat",
-            year: daysToYears(gameData.days),
-            enemy: enemy.name,
-            message: `Defeat against ${enemy.name}. You recovered safely; no lifespan was lost.`,
-            item: null,
-        })
-        addStoryEntry(`Your hunt for ${enemy.name} went poorly, but you recovered without lasting harm.`)
-    }
-    updateUI()
-}
-
 function isEnemyUnlocked(enemy) {
-    return gameData.realmIndex > enemy.realm
-        || (gameData.realmIndex === enemy.realm && gameData.stage >= enemy.stage)
+    const attributes = getAttributes()
+    return (gameData.realmIndex > enemy.realm
+        || (gameData.realmIndex === enemy.realm && gameData.stage >= enemy.stage))
+        && attributes.strength >= enemy.strengthRequired
 }
 
-function addInventoryItem(itemDefinition) {
+function isHuntingUnlocked() {
+    return isEnemyUnlocked(enemyData[0])
+}
+
+function updateHuntVisibility() {
+    document.getElementById("huntTabButton").classList.toggle("hidden", !isHuntingUnlocked())
+}
+
+function addInventoryItem(itemDefinition, fromHunt = false) {
+    if (fromHunt && gameData.autoSellDuplicates
+        && gameData.inventory.some(item => item.name === itemDefinition.name)) {
+        gameData.coins += itemDefinition.sellPrice
+        return {name: itemDefinition.name, sold: true, sellPrice: itemDefinition.sellPrice}
+    }
     const item = {
         id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
         name: itemDefinition.name,
         description: itemDefinition.description,
-        stats: itemDefinition.stats,
+        tier: itemDefinition.tier,
+        sellPrice: itemDefinition.sellPrice,
+        stats: {
+            strength: itemDefinition.strength,
+            vitality: itemDefinition.vitality,
+            dodge: itemDefinition.dodge,
+            maxAge: itemDefinition.lifespan,
+        },
         equipped: false,
     }
     gameData.inventory.push(item)
-    return item
+    return {...item, sold: false}
 }
 
-function buyHuntItem(itemName) {
-    const item = huntItemData[itemName]
-    if (!item || gameData.coins < item.price) return
-    gameData.coins -= item.price
-    const bought = addInventoryItem(item)
-    addStoryEntry(`Purchased ${bought.name} from the Spirit Market for ${item.price} spirit stones.`)
+function selectHuntEnemy(enemyName) {
+    if (gameData.selectedEnemy === enemyName) {
+        gameData.selectedEnemy = null
+        activeHuntStartedAt = 0
+        huntPausedAt = null
+    } else {
+        const enemy = enemyData.find(candidate => candidate.name === enemyName)
+        if (!enemy || !isEnemyUnlocked(enemy) || gameData.playerHp <= 0) return
+        gameData.selectedEnemy = enemyName
+        activeHuntStartedAt = Date.now()
+        huntPausedAt = null
+    }
+    renderHunting()
+    updateUI()
+}
+
+function resolveHuntBattle(enemy) {
+    const stats = getAttributes()
+    let enemyHealth = enemy.hp
+    let playerHealth = Math.min(gameData.playerHp, stats.maxHealth)
+    const startingPlayerHealth = playerHealth
+    let rounds = 0
+    while (enemyHealth > 0 && playerHealth > 0 && rounds < 500) {
+        rounds += 1
+        const damage = Math.max(1, Math.round(stats.strength * (1.25 + Math.random() * 0.5)))
+        enemyHealth -= damage
+        if (enemyHealth > 0 && Math.random() >= stats.dodge) {
+            playerHealth -= Math.max(1, Math.round(enemy.damage * (0.8 + Math.random() * 0.4)))
+        }
+    }
+    gameData.huntCount += 1
+    gameData.playerHp = Math.max(0, Math.min(stats.maxHealth, playerHealth))
+    const victorious = enemyHealth <= 0 && gameData.playerHp > 0
+    if (victorious) {
+        const stones = Math.round(enemy.reward * (1 + gameData.realmIndex * 0.2))
+        gameData.coins += stones
+        const candidates = huntItemData.filter(item => enemy.drops.includes(item.name))
+        const droppedItem = candidates[Math.floor(Math.random() * candidates.length)]
+        const reward = droppedItem && Math.random() < droppedItem.dropChance
+            ? addInventoryItem(droppedItem, true)
+            : null
+        let rewardText = ""
+        if (reward?.sold) rewardText = ` Duplicate ${reward.name} auto-sold for ${reward.sellPrice} stones.`
+        else if (reward) rewardText = ` Found ${reward.name} (${formatItemStats(reward.stats)}).`
+        addBattleEntry({
+            result: "victory",
+            year: daysToYears(gameData.days),
+            enemy: enemy.name,
+            message: `Victory against ${enemy.name} in ${rounds} rounds. Gained ${format(stones)} spirit stones, took ${format(startingPlayerHealth - gameData.playerHp)} damage, and have ${format(gameData.playerHp)} HP remaining.${rewardText}`,
+            item: reward && !reward.sold ? reward.name : null,
+        })
+    } else {
+        gameData.playerHp = 0
+        gameData.selectedEnemy = null
+        activeHuntStartedAt = 0
+        huntPausedAt = null
+        addBattleEntry({
+            result: "defeat",
+            year: daysToYears(gameData.days),
+            enemy: enemy.name,
+            message: `Defeat against ${enemy.name} after ${rounds} rounds. You lost your remaining ${format(startingPlayerHealth)} HP and must recover before hunting again.`,
+            item: null,
+        })
+    }
+    renderHunting()
     renderInventory()
     updateUI()
+}
+
+function updateHuntTimer() {
+    if (performance.now() - lastHuntUiUpdate < 100) return
+    lastHuntUiUpdate = performance.now()
+    const timer = document.getElementById("huntTimer")
+    const progress = document.getElementById("huntProgress")
+    const selected = enemyData.find(enemy => enemy.name === gameData.selectedEnemy)
+    const targetUnlocked = selected && isEnemyUnlocked(selected)
+    if (!selected || !targetUnlocked || gameData.playerHp <= 0) {
+        if (selected && (!targetUnlocked || gameData.playerHp <= 0)) gameData.selectedEnemy = null
+        activeHuntStartedAt = 0
+        huntPausedAt = null
+        timer.textContent = gameData.playerHp <= 0 ? "Recover to hunt again." : "Choose a beast to begin an auto-hunt."
+        progress.style.width = "0%"
+        return
+    }
+    if (!activeHuntStartedAt) activeHuntStartedAt = Date.now()
+    if (gameData.paused) {
+        if (huntPausedAt === null) huntPausedAt = Date.now()
+        return
+    }
+    if (huntPausedAt !== null) {
+        activeHuntStartedAt += Date.now() - huntPausedAt
+        huntPausedAt = null
+    }
+    const elapsed = (Date.now() - activeHuntStartedAt) / 1000
+    const remaining = Math.max(0, selected.durationSec - elapsed)
+    progress.style.width = `${Math.min(100, (elapsed / selected.durationSec) * 100)}%`
+    timer.textContent = `${selected.name} · next result in ${remaining.toFixed(1)}s`
+    if (remaining <= 0) {
+        activeHuntStartedAt = 0
+        resolveHuntBattle(selected)
+        if (gameData.selectedEnemy) activeHuntStartedAt = Date.now()
+    }
+}
+
+function recoverFromHunt() {
+    gameData.playerHp = getAttributes().maxHealth
+    gameData.selectedEnemy = null
+    activeHuntStartedAt = 0
+    huntPausedAt = null
+    renderHunting()
+    updateUI()
+}
+
+function buyMarketOffer(offerId) {
+    const offerIndex = gameData.marketOffers.findIndex(offer => offer.id === offerId)
+    if (offerIndex < 0) return
+    const offer = gameData.marketOffers[offerIndex]
+    const item = huntItemData.find(candidate => candidate.name === offer.itemName)
+    if (!item || gameData.coins < item.marketPrice) return
+    gameData.coins -= item.marketPrice
+    addInventoryItem(item)
+    gameData.marketOffers.splice(offerIndex, 1)
+    addStoryEntry(`Purchased ${item.name} from the rotating market for ${format(item.marketPrice)} spirit stones.`)
+    renderInventory()
+    renderMarketItems()
+    updateUI()
+}
+
+function initializeMarket() {
+    if (gameData.marketRefreshAt > Date.now() && gameData.marketOffers.length) return
+    const previousItems = new Set(gameData.marketOffers.map(offer => offer.itemName))
+    const availableItems = huntItemData.filter(item => !previousItems.has(item.name))
+    const pool = availableItems.length >= 5 ? availableItems : huntItemData
+    gameData.marketOffers = [...pool]
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 5)
+        .map(item => ({id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, itemName: item.name}))
+    gameData.marketRefreshAt = Date.now() + marketRefreshInterval
+    renderMarketItems()
+}
+
+function updateMarketCountdown() {
+    if (Date.now() >= gameData.marketRefreshAt) {
+        initializeMarket()
+        saveGameData()
+    }
+    if (performance.now() - lastMarketUiUpdate < 1000) return
+    lastMarketUiUpdate = performance.now()
+    const remaining = Math.max(0, gameData.marketRefreshAt - Date.now())
+    const minutes = Math.floor(remaining / 60000)
+    const seconds = Math.floor((remaining % 60000) / 1000)
+    document.getElementById("marketCountdown").textContent =
+        `New offers in ${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
+}
+
+function renderMarketItems() {
+    const list = document.getElementById("marketItemList")
+    list.replaceChildren()
+    gameData.marketOffers.forEach(offer => {
+        const item = huntItemData.find(candidate => candidate.name === offer.itemName)
+        if (!item) return
+        const card = document.createElement("article")
+        card.className = `market-item-card tier-${item.tier.toLowerCase()}`
+        const icon = document.createElement("i")
+        icon.className = item.icon
+        icon.setAttribute("aria-hidden", "true")
+        const tier = document.createElement("span")
+        tier.className = "item-tier"
+        tier.textContent = item.tier
+        const title = document.createElement("h3")
+        title.textContent = item.name
+        const description = document.createElement("p")
+        description.textContent = `${item.description} ${formatItemStats({strength: item.strength, vitality: item.vitality, dodge: item.dodge, maxAge: item.lifespan})}`
+        const button = document.createElement("button")
+        button.className = "w3-button"
+        button.textContent = `Buy · ${format(item.marketPrice)} stones`
+        button.dataset.marketPrice = item.marketPrice
+        button.disabled = gameData.coins < item.marketPrice
+        button.onclick = () => buyMarketOffer(offer.id)
+        card.append(icon, tier, title, description, button)
+        list.appendChild(card)
+    })
+}
+
+function setActivePath(name) {
+    const path = realmPaths.find(candidate => candidate.name === name)
+    if (!path || gameData.realmIndex < path.realm
+        || (gameData.realmIndex === path.realm && gameData.stage < path.stage)
+        || getAttributes().strength < path.strength) return
+    gameData.activePath = name
+    renderRealmPaths()
+    updateUI()
+}
+
+function renderRealmPaths() {
+    const list = document.getElementById("realmPathList")
+    list.replaceChildren()
+    const currentStrength = getAttributes().strength
+    lastRenderedPathState = `${gameData.realmIndex}:${gameData.stage}:${currentStrength}:${gameData.activePath}`
+    realmPaths.forEach(path => {
+        const unlocked = gameData.realmIndex > path.realm
+            || (gameData.realmIndex === path.realm && gameData.stage >= path.stage)
+        const meetsStrength = currentStrength >= path.strength
+        const card = document.createElement("article")
+        card.className = "realm-path-card"
+        const title = document.createElement("h3")
+        title.textContent = path.name
+        const description = document.createElement("p")
+        description.textContent = `${path.description} +${Math.round(path.qiBonus * 100)}% qi.`
+        const button = document.createElement("button")
+        button.className = "w3-button"
+        button.disabled = !unlocked || !meetsStrength || gameData.activePath === path.name
+        button.textContent = gameData.activePath === path.name ? "Active path" : unlocked && meetsStrength
+            ? "Choose path"
+            : `Requires ${cultivationRealms[path.realm].name} · stage ${path.stage} · strength ${path.strength}`
+        button.onclick = () => setActivePath(path.name)
+        card.append(title, description, button)
+        list.appendChild(card)
+    })
 }
 
 function toggleEquipItem(itemId) {
@@ -742,101 +905,123 @@ function toggleEquipItem(itemId) {
     updateUI()
 }
 
-function showHuntReward(itemNames, enemyName) {
-    const dialog = document.getElementById("rewardDialog")
-    document.getElementById("rewardTitle").textContent = `${enemyName} rewards`
-    const details = document.getElementById("rewardDetails")
-    details.replaceChildren()
-    itemNames.forEach(name => {
-        const item = huntItemData[name]
-        const description = document.createElement("p")
-        description.textContent = `${item.name}: ${item.description} ${formatItemStats(item.stats)}`
-        details.appendChild(description)
-    })
-    dialog.showModal()
-}
-
 function formatItemStats(stats) {
     return Object.entries(stats).map(([name, value]) => {
+        if (!value) return null
         if (name === "dodge") return `${name}: +${Math.round(value * 100)}%`
+        if (name === "maxAge") return `lifespan: +${value} years`
         return `${name}: +${value}`
-    }).join(", ")
+    }).filter(Boolean).join(", ")
 }
 
 function renderHunting() {
     const huntList = document.getElementById("huntList")
     huntList.replaceChildren()
-    huntEnemyData.filter(isEnemyUnlocked).forEach(enemy => {
+    updateHuntVisibility()
+    enemyData.filter(isEnemyUnlocked).forEach(enemy => {
         const card = document.createElement("article")
-        card.className = "hunt-card"
+        card.className = `hunt-card${gameData.selectedEnemy === enemy.name ? " hunting-selected" : ""}`
         const title = document.createElement("div")
         title.className = "hunt-card-title"
         const icon = document.createElement("span")
         icon.className = "hunt-icon"
-        icon.setAttribute("aria-hidden", "true")
-        icon.textContent = enemy.icon
+        const iconElement = document.createElement("i")
+        iconElement.className = enemy.icon
+        iconElement.setAttribute("aria-hidden", "true")
         const enemyName = document.createElement("span")
         enemyName.textContent = enemy.name
+        icon.appendChild(iconElement)
         title.append(icon, enemyName)
         const details = document.createElement("p")
-        details.textContent = `HP ${Math.round(enemy.hp * (1 + gameData.realmIndex * 0.25))} · Stage ${enemy.stage}+`
+        details.textContent = `HP ${enemy.hp} · damage ${enemy.damage} · reward ${format(enemy.reward)} stones · ${enemy.durationSec}s`
         const drops = document.createElement("p")
-        drops.textContent = `Possible drop: ${enemy.drops.join(", ")}`
+        drops.textContent = `Rare drop chance: 0.1%–1.8% · possible: ${enemy.drops.join(", ")}`
         const actions = document.createElement("div")
         actions.className = "hunt-actions"
         const huntButton = document.createElement("button")
         huntButton.className = "w3-button"
-        huntButton.textContent = "Hunt"
-        huntButton.onclick = () => huntEnemy(enemy.name)
-        const rewardButton = document.createElement("button")
-        rewardButton.className = "w3-button"
-        rewardButton.textContent = "Drop details"
-        rewardButton.onclick = () => showHuntReward(enemy.drops, enemy.name)
-        actions.append(huntButton, rewardButton)
+        huntButton.textContent = gameData.selectedEnemy === enemy.name ? "Stop auto-hunt" : "Auto-hunt"
+        huntButton.disabled = gameData.playerHp <= 0
+        huntButton.onclick = () => selectHuntEnemy(enemy.name)
+        actions.append(huntButton)
         card.append(title, details, drops, actions)
         huntList.appendChild(card)
     })
+    const nextEnemy = enemyData.find(enemy => !isEnemyUnlocked(enemy))
+    if (nextEnemy) {
+        const card = document.createElement("article")
+        card.className = "hunt-card locked-enemy-card"
+        const title = document.createElement("h3")
+        title.textContent = "Unknown beast"
+        const requirements = document.createElement("p")
+        requirements.textContent = `Unlock requirement: reach ${cultivationRealms[nextEnemy.realm].name}, stage ${nextEnemy.stage}, and strength ${nextEnemy.strengthRequired}.`
+        card.append(title, requirements)
+        huntList.appendChild(card)
+    }
+    const attributes = getAttributes()
+    document.getElementById("huntHealthDisplay").textContent =
+        `${format(gameData.playerHp)} / ${format(attributes.maxHealth)}`
+    document.getElementById("recoverButton").classList.toggle("hidden", gameData.playerHp > 0)
 }
 
 function renderInventory() {
     const inventoryList = document.getElementById("inventoryList")
-    const marketList = document.getElementById("huntMarket")
     inventoryList.replaceChildren()
-    marketList.replaceChildren()
 
     gameData.inventory.forEach(item => {
         const card = document.createElement("article")
-        card.className = "inventory-card"
+        card.className = `inventory-card${item.tier ? ` tier-${item.tier.toLowerCase()}` : ""}`
         const title = document.createElement("div")
         title.className = "inventory-card-title"
         title.textContent = item.name
         const description = document.createElement("p")
         description.textContent = `${item.description} ${formatItemStats(item.stats)}`
-        const button = document.createElement("button")
-        button.className = "w3-button"
-        button.textContent = item.equipped ? "Unequip" : "Equip"
-        button.onclick = () => toggleEquipItem(item.id)
-        card.append(title, description, button)
+        const actions = document.createElement("div")
+        actions.className = "inventory-card-actions"
+        const equipButton = document.createElement("button")
+        equipButton.className = "w3-button"
+        equipButton.textContent = item.equipped ? "Unequip" : "Equip"
+        equipButton.onclick = () => toggleEquipItem(item.id)
+        const sellButton = document.createElement("button")
+        sellButton.className = "w3-button sell-button"
+        sellButton.textContent = `Sell · ${item.sellPrice || huntItemData.find(entry => entry.name === item.name)?.sellPrice || 1}`
+        sellButton.onclick = () => sellInventoryItem(item.id)
+        actions.append(equipButton, sellButton)
+        card.append(title, description, actions)
         inventoryList.appendChild(card)
     })
+    document.getElementById("autoSellDuplicates").checked = gameData.autoSellDuplicates
+}
 
-    Object.values(huntItemData).forEach(item => {
-        const card = document.createElement("article")
-        card.className = "inventory-card"
-        const title = document.createElement("div")
-        title.className = "inventory-card-title"
-        title.textContent = item.name
-        const description = document.createElement("p")
-        description.textContent = `${item.description} ${formatItemStats(item.stats)}`
-        const button = document.createElement("button")
-        button.className = "w3-button"
-        button.textContent = `Buy · ${item.price} spirit stones`
-        button.dataset.huntPrice = item.price
-        button.disabled = gameData.coins < item.price
-        button.onclick = () => buyHuntItem(item.name)
-        card.append(title, description, button)
-        marketList.appendChild(card)
+function sellInventoryItem(itemId) {
+    const index = gameData.inventory.findIndex(item => item.id === itemId)
+    if (index < 0) return
+    const [item] = gameData.inventory.splice(index, 1)
+    const price = item.sellPrice || huntItemData.find(entry => entry.name === item.name)?.sellPrice || 1
+    gameData.coins += price
+    renderInventory()
+    updateUI()
+}
+
+function sellDuplicateItems() {
+    const seen = new Set()
+    let earnings = 0
+    gameData.inventory = gameData.inventory.filter(item => {
+        if (!seen.has(item.name)) {
+            seen.add(item.name)
+            return true
+        }
+        earnings += item.sellPrice || huntItemData.find(entry => entry.name === item.name)?.sellPrice || 1
+        return false
     })
+    if (earnings) {
+        gameData.coins += earnings
+        showToast(`Duplicate items sold for ${format(earnings)} spirit stones.`)
+    } else {
+        showToast("No duplicate items to sell.")
+    }
+    renderInventory()
+    updateUI()
 }
 
 function renderLogs() {
@@ -844,10 +1029,13 @@ function renderLogs() {
     const battleLog = document.getElementById("battleLog")
     storyLog.replaceChildren()
     battleLog.replaceChildren()
-    gameData.storyLog.forEach(entry => {
+    gameData.storyLog
+        .filter(entry => !/\b(?:advance to stage|advanced to stage|fell to stage)\s+\d+/i.test(entry.message))
+        .forEach(entry => {
         const row = document.createElement("div")
         row.className = "log-entry"
-        row.textContent = `Year ${entry.year}: ${entry.message}`
+        const message = entry.message.replace(/,\s*stage\s+\d+\b/gi, "")
+        row.textContent = `Year ${entry.year}: ${message}`
         storyLog.appendChild(row)
     })
     gameData.battleLog.forEach(entry => {
@@ -870,13 +1058,14 @@ function attemptBreakthrough() {
         gameData.stage = 1
         gameData.qi = 0
         gameData.lifespanBonus += 7
-        addStoryEntry(`Tribulation overcome. You broke through to ${cultivationRealms[gameData.realmIndex].name}, stage 1, and gained 7 years of lifespan.`)
+        addStoryEntry(`Tribulation overcome. You broke through to ${cultivationRealms[gameData.realmIndex].name} and gained 7 years of lifespan.`)
     } else {
         gameData.stage = Math.max(1, gameData.stage - 3)
         gameData.qi = 0
         gameData.lifespanPenalty += 3
-        addStoryEntry(`Tribulation failed. Your cultivation fell to stage ${gameData.stage}, and your lifespan limit shortened by 3 years.`)
+        addStoryEntry("Tribulation failed. Your cultivation slipped, and your lifespan limit shortened by 3 years.")
     }
+    renderRealmPaths()
     renderHunting()
     updateUI()
 }
@@ -1092,7 +1281,9 @@ function updateText() {
     document.getElementById("ageDisplay").textContent = daysToYears(gameData.days)
     document.getElementById("dayDisplay").textContent = getDay()
     document.getElementById("lifespanDisplay").textContent = daysToYears(getLifespan())
-    document.getElementById("pauseButton").textContent = gameData.paused ? "Play" : "Pause"
+    const pauseLabel = gameData.paused ? "Play" : "Pause"
+    document.getElementById("pauseButton").textContent = pauseLabel
+    document.getElementById("mobilePauseButton").textContent = pauseLabel
 
     formatCoins(gameData.coins, document.getElementById("coinDisplay"))
     setSignDisplay()
@@ -1124,10 +1315,19 @@ function updateText() {
     document.getElementById("strengthDisplay").textContent = format(attributes.strength)
     document.getElementById("vitalityDisplay").textContent = format(attributes.vitality)
     document.getElementById("dodgeDisplay").textContent = Math.round(attributes.dodge * 100) + "%"
-    document.getElementById("statsStrength").textContent = format(attributes.strength)
-    document.getElementById("statsVitality").textContent = format(attributes.vitality)
-    document.getElementById("statsDodge").textContent = Math.round(attributes.dodge * 100) + "%"
-    document.getElementById("healthDisplay").textContent = `${format(attributes.maxHealth)} / ${format(attributes.maxHealth)}`
+    document.getElementById("healthDisplay").textContent = `${format(gameData.playerHp)} / ${format(attributes.maxHealth)}`
+    document.getElementById("mobileAgeDisplay").textContent = daysToYears(gameData.days)
+    document.getElementById("mobileDayDisplay").textContent = getDay()
+    document.getElementById("mobileLifespanDisplay").textContent = daysToYears(getLifespan())
+    document.getElementById("mobileFocusDisplay").textContent = "x" + getCultivationFocus().toFixed(1)
+    document.getElementById("mobileStrengthDisplay").textContent = format(attributes.strength)
+    document.getElementById("mobileVitalityDisplay").textContent = format(attributes.vitality)
+    document.getElementById("mobileDodgeDisplay").textContent = Math.round(attributes.dodge * 100) + "%"
+    document.getElementById("mobileHealthDisplay").textContent =
+        `${format(gameData.playerHp)} / ${format(attributes.maxHealth)}`
+    document.getElementById("huntHealthDisplay").textContent =
+        `${format(gameData.playerHp)} / ${format(attributes.maxHealth)}`
+    document.getElementById("recoverButton").classList.toggle("hidden", gameData.playerHp > 0)
 }
 
 function setSignDisplay() {
@@ -1174,7 +1374,7 @@ function doCurrentTask(task) {
     const previousLevel = task.level
     task.increaseXp()
     if (task.level > previousLevel) {
-        addStoryEntry(`${getCultivationName(task.name)} advanced to stage ${task.level}.`)
+        addStoryEntry(`${getCultivationName(task.name)} advanced in practice.`)
     }
     if (task instanceof Job) {
         increaseCoins()
@@ -1183,7 +1383,7 @@ function doCurrentTask(task) {
 
 function getIncome() {
     var income = 0
-    income += gameData.currentJob.getIncome() * getPathStoneMultiplier()
+    income += gameData.currentJob.getIncome()
     return income
 }
 
@@ -1369,7 +1569,11 @@ function rebirthReset() {
     gameData.realmIndex = 0
     gameData.lifespanBonus = 0
     gameData.lifespanPenalty = 0
-    gameData.pathUpgrades = {}
+    gameData.activePath = "Mortal Meridian"
+    gameData.playerHp = 300
+    gameData.selectedEnemy = null
+    activeHuntStartedAt = 0
+    huntPausedAt = null
     gameData.storyLog = []
     gameData.battleLog = []
     gameData.lastLoggedYear = 14
@@ -1381,6 +1585,7 @@ function rebirthReset() {
         task.level = 0
         task.xp = 0
     }
+    gameData.playerHp = getAttributes().maxHealth
 
     for (key in gameData.requirements) {
         var requirement = gameData.requirements[key]
@@ -1597,42 +1802,62 @@ function validateGameSave(data) {
         if (typeof data[field] !== "boolean") {
             throw new Error(`The save has an invalid ${field} setting.`)
         }
-        for (const field of ["qi", "totalQi", "lifespanBonus", "lifespanPenalty", "huntCount"]) {
-            if (field in data && (!Number.isFinite(data[field]) || data[field] < 0)) {
-                throw new Error(`The save has an invalid ${field} value.`)
-            }
+    }
+    for (const field of ["qi", "totalQi", "lifespanBonus", "lifespanPenalty", "huntCount"]) {
+        if (field in data && (!Number.isFinite(data[field]) || data[field] < 0)) {
+            throw new Error(`The save has an invalid ${field} value.`)
         }
-        for (const [field, minimum, maximum] of [
-            ["stage", 1, 12],
-            ["realmIndex", 0, cultivationRealms.length - 1],
-        ]) {
-            if (field in data && (!Number.isInteger(data[field]) || data[field] < minimum || data[field] > maximum)) {
-                throw new Error(`The save has an invalid ${field} value.`)
-            }
+    }
+    for (const [field, minimum, maximum] of [
+        ["stage", 1, 12],
+        ["realmIndex", 0, cultivationRealms.length - 1],
+    ]) {
+        if (field in data && (!Number.isInteger(data[field]) || data[field] < minimum || data[field] > maximum)) {
+            throw new Error(`The save has an invalid ${field} value.`)
         }
-        const attributeNames = ["strength", "vitality", "dodge", "maxAge"]
-        if ("inventory" in data && (!Array.isArray(data.inventory) || data.inventory.some(item =>
-            !isRecord(item) || !Object.hasOwn(huntItemData, item.name)
-            || typeof item.id !== "string" || typeof item.equipped !== "boolean"
-            || !isRecord(item.stats) || typeof item.description !== "string"
-            || Object.entries(item.stats).some(([name, value]) => !attributeNames.includes(name) || !Number.isFinite(value))))) {
-            throw new Error("The save has invalid inventory data.")
+    }
+    if ("playerHp" in data && (!Number.isFinite(data.playerHp) || data.playerHp < 0)) {
+        throw new Error("The save has invalid player health.")
+    }
+    if ("autoSellDuplicates" in data && typeof data.autoSellDuplicates !== "boolean") {
+        throw new Error("The save has an invalid duplicate-sale setting.")
+    }
+    if ("activePath" in data && !realmPaths.some(path => path.name === data.activePath)) {
+        throw new Error("The save has an invalid cultivation path.")
+    }
+    if ("selectedEnemy" in data && data.selectedEnemy !== null
+        && !enemyData.some(enemy => enemy.name === data.selectedEnemy)) {
+        throw new Error("The save has an invalid hunting target.")
+    }
+    if ("marketRefreshAt" in data && (!Number.isFinite(data.marketRefreshAt) || data.marketRefreshAt < 0)) {
+        throw new Error("The save has an invalid market refresh time.")
+    }
+    if ("marketOffers" in data && (!Array.isArray(data.marketOffers) || data.marketOffers.length > 5
+        || data.marketOffers.some(offer => !isRecord(offer) || typeof offer.id !== "string"
+            || !huntItemData.some(item => item.name === offer.itemName))
+        || new Set(data.marketOffers.map(offer => offer.itemName)).size !== data.marketOffers.length)) {
+        throw new Error("The save has invalid market offers.")
+    }
+    const attributeNames = ["strength", "vitality", "dodge", "maxAge"]
+    if ("inventory" in data && (!Array.isArray(data.inventory) || data.inventory.some(item =>
+        !isRecord(item) || !huntItemData.some(definition => definition.name === item.name)
+        || typeof item.id !== "string" || typeof item.equipped !== "boolean"
+        || !isRecord(item.stats) || typeof item.description !== "string"
+        || Object.entries(item.stats).some(([name, value]) =>
+            !attributeNames.includes(name) || !Number.isFinite(value))
+        || ("sellPrice" in item && (!Number.isFinite(item.sellPrice) || item.sellPrice < 0))))) {
+        throw new Error("The save has invalid inventory data.")
+    }
+    for (const field of ["storyLog", "battleLog"]) {
+        if (field in data && (!Array.isArray(data[field]) || data[field].some(entry =>
+            !isRecord(entry) || !Number.isFinite(entry.year) || typeof entry.message !== "string"))) {
+            throw new Error(`The save has invalid ${field} entries.`)
         }
-        if ("pathUpgrades" in data && (!isRecord(data.pathUpgrades) || Object.entries(data.pathUpgrades).some(([name, unlocked]) =>
-            !pathUpgrades.some(upgrade => upgrade.name === name) || typeof unlocked !== "boolean"))) {
-            throw new Error("The save has invalid Path data.")
-        }
-        for (const field of ["storyLog", "battleLog"]) {
-            if (field in data && (!Array.isArray(data[field]) || data[field].some(entry =>
-                !isRecord(entry) || !Number.isFinite(entry.year) || typeof entry.message !== "string"))) {
-                throw new Error(`The save has invalid ${field} entries.`)
-            }
-        }
-        if ("battleLog" in data && data.battleLog.some(entry =>
-            !["victory", "defeat"].includes(entry.result)
-            || !(entry.item === null || typeof entry.item === "string"))) {
-            throw new Error("The save has invalid battle results.")
-        }
+    }
+    if ("battleLog" in data && data.battleLog.some(entry =>
+        !["victory", "defeat"].includes(entry.result)
+        || !(entry.item === null || typeof entry.item === "string"))) {
+        throw new Error("The save has invalid battle results.")
     }
 
     for (const [name, task] of Object.entries(data.taskData)) {
@@ -1722,9 +1947,61 @@ function setSaveStatus(message, isError = false) {
     status.classList.toggle("error", isError)
 }
 
+function showToast(message, isError = false) {
+    const toast = document.getElementById("toast")
+    toast.textContent = message
+    toast.classList.toggle("error", isError)
+    toast.classList.add("visible")
+    clearTimeout(showToast.timeout)
+    showToast.timeout = setTimeout(() => toast.classList.remove("visible"), 3500)
+}
+
+function configureSettingsAutomation() {
+    const container = document.getElementById("settingsAutomation")
+    for (const original of [autoPromoteElement, autoLearnElement]) {
+        const label = original.closest("label").cloneNode(true)
+        const input = label.querySelector("input")
+        input.id = `${original.id}Settings`
+        input.checked = original.checked
+        label.querySelector("span").textContent = original.id === "autoPromote" ? "Auto-promote" : "Auto-cultivate"
+        original.addEventListener("change", () => { input.checked = original.checked })
+        input.addEventListener("change", () => {
+            original.checked = input.checked
+            original.dispatchEvent(new Event("change", {bubbles: true}))
+        })
+        container.appendChild(label)
+    }
+    if (window.matchMedia("(max-width: 760px)").matches) {
+        showToast("Auto-promote and auto-cultivate are now available in Settings.")
+    }
+}
+
+function configureInventoryControls() {
+    const autoSell = document.getElementById("autoSellDuplicates")
+    autoSell.checked = gameData.autoSellDuplicates
+    autoSell.addEventListener("change", () => {
+        gameData.autoSellDuplicates = autoSell.checked
+    })
+}
+
+function configureResponsiveSwitches() {
+    const selectedLog = document.querySelector(".log-tab-button.selected")
+    showLog(selectedLog?.textContent.includes("Battle") ? "battle" : "story")
+    const selectedMarket = document.querySelector(".market-switch-button.selected")
+    showMarket(selectedMarket?.textContent.includes("Items") ? "items" : "misc")
+    window.addEventListener("resize", () => {
+        const currentLog = document.querySelector(".log-tab-button.selected")
+        showLog(currentLog?.textContent.includes("Battle") ? "battle" : "story")
+        const currentMarket = document.querySelector(".market-switch-button.selected")
+        showMarket(currentMarket?.textContent.includes("Items") ? "items" : "misc")
+    })
+}
+
 function reportSaveError(action, error) {
     console.error(`Cultivation Chronicles could not ${action}:`, error)
-    setSaveStatus(`Save error: ${error.message || "An unexpected storage error occurred."}`, true)
+    const message = error.message || "An unexpected storage error occurred."
+    setSaveStatus(`Save error: ${message}`, true)
+    showToast(`Save error: ${message}`, true)
 }
 
 function restoreGameData(savedGameData) {
@@ -1736,6 +2013,13 @@ function restoreGameData(savedGameData) {
     gameData = savedGameData
     if (needsYearMigration) gameData.lastLoggedYear = daysToYears(gameData.days)
     assignMethods()
+    gameData.inventory.forEach(item => {
+        const definition = huntItemData.find(candidate => candidate.name === item.name)
+        item.tier ||= definition.tier
+        item.sellPrice ||= definition.sellPrice
+    })
+    gameData.playerHp = Math.min(gameData.playerHp, getAttributes().maxHealth)
+    if (!realmPaths.some(path => path.name === gameData.activePath)) gameData.activePath = "Mortal Meridian"
 }
 
 async function saveGameData() {
@@ -1788,7 +2072,17 @@ function updateUI() {
     updateQuickTaskDisplay("job")
     updateQuickTaskDisplay("skill")
     hideEntities()
+    gameData.playerHp = Math.min(gameData.playerHp, getAttributes().maxHealth)
     updateText()
+    const pathState = `${gameData.realmIndex}:${gameData.stage}:${getAttributes().strength}:${gameData.activePath}`
+    if (pathState !== lastRenderedPathState) renderRealmPaths()
+    const strength = getAttributes().strength
+    if (strength !== lastRenderedHuntStrength) {
+        lastRenderedHuntStrength = strength
+        renderHunting()
+    } else {
+        updateHuntVisibility()
+    }
     updateMarketButtonStates()
 }
 
@@ -1797,7 +2091,7 @@ function updateYearlyChronicle() {
     let addedEntry = false
     while (gameData.lastLoggedYear < currentYear) {
         gameData.lastLoggedYear += 1
-        addStoryEntry(`You continue your cultivation journey in ${cultivationRealms[gameData.realmIndex].name}, stage ${gameData.stage}.`, false)
+        addStoryEntry(`You continue your cultivation journey in ${cultivationRealms[gameData.realmIndex].name}.`, false)
         addedEntry = true
     }
     if (addedEntry) renderLogs()
@@ -1807,6 +2101,8 @@ function update() {
     increaseDays()
     updateYearlyChronicle()
     gainCultivationQi()
+    updateHuntTimer()
+    updateMarketCountdown()
     autoPromote()
     autoLearn()
     doCurrentTask(gameData.currentJob)
@@ -2003,10 +2299,15 @@ async function initializeGame() {
     await loadGameData()
     setCustomEffects()
     addMultipliers()
+    configureSettingsAutomation()
+    configureInventoryControls()
+    configureResponsiveSwitches()
+    initializeMarket()
     setTab(jobTabButton, "jobs")
     renderHunting()
     renderInventory()
-    renderPathUpgrades()
+    renderRealmPaths()
+    renderMarketItems()
     renderLogs()
     update()
     setInterval(update, 1000 / updateSpeed)

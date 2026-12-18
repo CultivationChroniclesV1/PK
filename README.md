@@ -7,22 +7,25 @@ A build-free cultivation idle game made with HTML, CSS, and vanilla JavaScript. 
 Serve this directory with any static web server:
 
 ```sh
+npm install
 python3 -m http.server 8000
 ```
 
 Open `http://localhost:8000`. IndexedDB requires a browser origin, so serve the directory rather than opening `index.html` directly.
 
-On phones, the interface fits a landscape play area and rotates the game view while the device is held in portrait. The Settings screen also has a fullscreen/fit control; fullscreen orientation locking depends on browser support.
+The responsive interface supports portrait mobile screens and desktop layouts. Font Awesome is served locally from the npm-installed package, so no external icon service is required.
 
 ## Cultivation and combat
 
 Dao arts and meditation generate qi for the current stage. Each realm has 12 stages; reaching stage 12 enables a manual breakthrough attempt. Breakthroughs succeed 65% of the time. Success grants seven lifespan years; a failed tribulation drops three stages (minimum stage 1) and shortens the lifespan limit by three years. Story Log records yearly progress and game events, while Battle Log records hunt victories, defeats, spirit-stone rewards, and item drops.
 
-The Hunt tab unlocks stronger enemies as realm and stage increase. Combat health is separate from lifespan, and a lost fight does not end a life. Equipment found in hunts or bought in the Spirit Market can be equipped from Inventory; its strength, vitality, dodge, and lifespan bonuses appear in Character Attributes. Path upgrades require a current-life qi threshold and a spirit-stone purchase, but do not consume qi. They multiply both qi generation and spirit-stone earnings.
+Hunt appears once the first beast's realm, stage, and strength requirements are met. Selecting a beast starts an automatic hunt cycle; each battle takes longer for stronger enemies, and combat health persists between fights. Defeat stops the hunt until recovery. Item drops are individually below 2.5%, and duplicate loot can be sold automatically. Inventory also supports manual item sales. Realm-gated cultivation Paths replace the old purchased path upgrades and grant a qi bonus while selected.
+
+The Spirit Market has separate Misc and rotating Items panes. Items are offered once per refresh cycle, refresh hourly, and use Common-to-Mythical tiers with higher prices for stronger treasures. The Story and Battle Logs appear side by side on desktop and switch between views on mobile.
 
 ## Save states
 
-Autosaves are stored only in this browser's `cultivation-chronicles` IndexedDB database. The spirit archive in Settings generates and imports a Base64-encoded JSON save code using the `cultivation-chronicles-save` format, version 1. Copy the code to back up or transfer a save. The importer also accepts the original Progress Knight Base64 JSON save shape. Existing IndexedDB saves from the earlier static build are migrated when possible.
+Autosaves are stored only in this browser's `cultivation-chronicles` IndexedDB database. The spirit archive in Settings generates and imports a Base64-encoded JSON save code using the `cultivation-chronicles-save` format, version 1. Copy the code to back up or transfer a save. The importer also accepts the original Progress Knight Base64 JSON save shape. Existing IndexedDB saves from earlier game versions are migrated when possible.
 
 Other games can interoperate by encoding a compatible versioned envelope: `{ "format": "cultivation-chronicles-save", "version": 1, "data": <save state> }`. Save data is validated before replacing the current IndexedDB state.
 

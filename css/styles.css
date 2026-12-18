@@ -728,6 +728,7 @@ input[type="checkbox"] {
 .requiredRow td {
     padding: 6px 10px 12px;
     font-size: 10px;
+    overflow-wrap: anywhere;
 }
 
 .item-button {
@@ -979,5 +980,655 @@ textarea:focus-visible {
 
     .log-column.hidden {
         display: none !important;
+    }
+}
+
+.mobile-status {
+    display: none;
+}
+
+.market-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 14px;
+}
+
+.market-pane {
+    min-width: 0;
+}
+
+.market-pane h2,
+.inventory-heading h2 {
+    margin: 4px 0 10px;
+}
+
+.market-heading,
+.inventory-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.market-switch {
+    display: none;
+}
+
+.market-item-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.market-item-card {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: rgb(12 19 16 / 35%);
+}
+
+.market-item-card > i {
+    color: var(--gold);
+    font-size: 19px;
+}
+
+.market-item-card h3,
+.realm-path-card h3 {
+    margin: 0;
+    color: var(--ink);
+    font-size: 13px;
+}
+
+.market-item-card p,
+.realm-path-card p {
+    flex: 1;
+    margin: 0;
+    color: var(--muted);
+    font: 11px/1.4 system-ui, sans-serif;
+}
+
+.market-item-card .w3-button {
+    width: 100%;
+    min-height: 34px;
+    padding: 6px;
+    font-size: 10px;
+}
+
+.item-tier {
+    color: var(--muted);
+    font: 700 9px system-ui, sans-serif;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.tier-uncommon .item-tier { color: #83cda0; }
+.tier-rare .item-tier { color: #76b8ef; }
+.tier-epic .item-tier { color: #c59bf0; }
+.tier-legendary .item-tier { color: #efbd67; }
+.tier-mythical .item-tier { color: #f186a8; }
+
+.realm-path-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.realm-path-card {
+    display: grid;
+    gap: 7px;
+    padding: 11px;
+    border: 1px solid rgb(115 133 116 / 30%);
+    border-radius: 9px;
+    background: rgb(12 19 16 / 24%);
+}
+
+.realm-path-card .w3-button {
+    justify-self: start;
+}
+
+.hunt-list {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.hunt-player-status,
+.hunt-timer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 8px 0;
+}
+
+.hunt-timer {
+    display: grid;
+    justify-content: stretch;
+    color: var(--muted);
+    font: 11px system-ui, sans-serif;
+}
+
+.hunt-progress-track {
+    height: 6px;
+    overflow: hidden;
+    border-radius: 9px;
+    background: var(--panel-deep);
+}
+
+.hunt-progress-track span {
+    display: block;
+    width: 0;
+    height: 100%;
+    background: linear-gradient(90deg, var(--jade-deep), var(--gold));
+    transition: width 0.1s linear;
+}
+
+.hunt-selected {
+    outline: 1px solid var(--gold);
+}
+
+.hunting-selected {
+    outline: 1px solid var(--gold);
+}
+
+.locked-enemy-card {
+    border-style: dashed;
+    color: var(--muted);
+}
+
+.hunt-icon {
+    color: var(--gold);
+}
+
+.inventory-list {
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+}
+
+.inventory-card-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.inventory-card-actions .w3-button {
+    min-width: 0;
+    flex: 1;
+    padding: 6px;
+}
+
+.auto-sell-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    font: 11px system-ui, sans-serif;
+}
+
+.sell-duplicates-button {
+    margin-bottom: 8px;
+}
+
+#chronicle {
+    grid-template-rows: auto minmax(0, 1fr);
+}
+
+#chronicle .log-tabs {
+    grid-column: 1 / -1;
+}
+
+.log-column h3 {
+    text-align: center;
+}
+
+.log-tabs .w3-button {
+    flex: 1;
+}
+
+.log-tab-button.selected,
+.market-switch-button.selected {
+    border-color: var(--gold);
+    color: var(--gold);
+}
+
+#settings > ul {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+#settings > ul > li {
+    padding: 14px;
+    border: 1px solid rgb(115 133 116 / 25%);
+    border-radius: 9px;
+    background: rgb(12 19 16 / 24%);
+}
+
+#settings h2 {
+    margin: 0 0 8px;
+    color: #e8d59f;
+    font-size: 16px;
+}
+
+#settingsAutomation {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.toast {
+    position: fixed;
+    z-index: 20;
+    right: 16px;
+    bottom: 16px;
+    max-width: min(440px, calc(100vw - 32px));
+    padding: 11px 15px;
+    border: 1px solid var(--jade);
+    border-radius: 9px;
+    color: var(--ink);
+    background: var(--panel-deep);
+    box-shadow: var(--shadow);
+    font: 13px system-ui, sans-serif;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(8px);
+    transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.toast.visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.toast.error {
+    border-color: var(--red);
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    clip-path: inset(50%);
+}
+
+@media (min-width: 761px) {
+    .market-pane.hidden {
+        display: block !important;
+    }
+
+    .market-switch {
+        display: none !important;
+    }
+
+    #chronicle {
+        grid-template-rows: minmax(0, 1fr);
+    }
+
+    .log-tabs {
+        display: none !important;
+    }
+
+    .log-column.hidden {
+        display: flex !important;
+    }
+
+    #chronicle .log-column .log-list {
+        display: grid !important;
+    }
+}
+
+@media (max-width: 760px) {
+    html,
+    body {
+        height: auto;
+        min-height: 100%;
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+
+    .game-shell {
+        position: static;
+        display: flex;
+        width: 100%;
+        height: auto;
+        min-height: 100dvh;
+        flex-direction: column;
+        gap: 7px;
+        padding: 8px;
+        overflow: visible;
+        transform: none;
+    }
+
+    .cultivation-header {
+        min-height: 0;
+        grid-template-columns: 38px minmax(0, 1fr);
+        gap: 8px 10px;
+        padding: 10px;
+    }
+
+    .sect-mark {
+        width: 38px;
+        height: 38px;
+        font-size: 22px;
+    }
+
+    .sect-title h1 {
+        font-size: 19px;
+    }
+
+    .sect-subtitle {
+        display: none;
+    }
+
+    .realm-card {
+        grid-column: 1 / -1;
+        padding: 8px 10px;
+    }
+
+    .realm-card-top {
+        font-size: 13px;
+    }
+
+    .realm-stats {
+        font-size: 10px;
+    }
+
+    .mobile-status {
+        display: grid;
+        grid-template-columns: minmax(90px, 0.75fr) minmax(130px, 1fr);
+        gap: 7px;
+        padding: 9px;
+        border: 1px solid rgb(215 183 106 / 30%);
+        border-radius: 10px;
+        background: linear-gradient(145deg, var(--panel-raised), var(--panel));
+    }
+
+    .mobile-age,
+    .mobile-actions {
+        display: grid;
+        align-content: center;
+        gap: 2px;
+    }
+
+    .mobile-age strong {
+        color: #f0dfb1;
+        font-size: 25px;
+        line-height: 1.05;
+    }
+
+    .mobile-age small {
+        color: var(--muted);
+        font-size: 11px;
+    }
+
+    .mobile-age .muted {
+        font-size: 9px;
+    }
+
+    .mobile-control-buttons {
+        display: flex;
+        gap: 6px;
+    }
+
+    .mobile-control-buttons .w3-button {
+        min-height: 34px;
+        flex: 1;
+        padding: 5px 8px;
+    }
+
+    .mobile-focus {
+        color: var(--muted);
+        font: 10px system-ui, sans-serif;
+    }
+
+    .mobile-focus b {
+        color: var(--jade);
+    }
+
+    .mobile-attributes {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 3px 7px;
+        padding-top: 6px;
+        border-top: 1px solid rgb(115 133 116 / 25%);
+        color: var(--muted);
+        font: 10px system-ui, sans-serif;
+    }
+
+    .mobile-attributes span {
+        display: grid;
+        gap: 1px;
+    }
+
+    .mobile-attributes b {
+        color: var(--ink);
+        font-size: 11px;
+    }
+
+    .game-layout {
+        display: grid;
+        min-height: 0;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(60dvh, auto);
+        grid-template-areas: "tabs" "content";
+        gap: 7px;
+    }
+
+    .sidebar-panel {
+        display: none;
+    }
+
+    .tab-bar {
+        min-height: 42px;
+        gap: 2px;
+        padding: 3px;
+    }
+
+    .w3-bar-item {
+        min-width: 64px;
+        min-height: 36px;
+        padding: 5px 8px;
+        font-size: 11px;
+    }
+
+    .content-panel {
+        min-height: 60dvh;
+        padding: 10px;
+        overflow: visible;
+    }
+
+    .tab {
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    #jobTable,
+    #skillTable,
+    #itemTable {
+        min-width: 680px;
+    }
+
+    .content-panel h2 {
+        margin: 2px 0 8px;
+        font-size: 19px;
+    }
+
+    .tab > .muted {
+        margin: 0 0 8px;
+        font-size: 12px;
+    }
+
+    .market-layout {
+        display: block;
+    }
+
+    .market-switch,
+    .log-tabs {
+        display: flex;
+        gap: 6px;
+        margin: 0 0 8px;
+    }
+
+    .market-switch-button,
+    .log-tab-button {
+        min-height: 36px;
+        flex: 1;
+    }
+
+    .market-pane.hidden,
+    .log-column.hidden {
+        display: none !important;
+    }
+
+    .market-item-grid,
+    .hunt-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+    }
+
+    .market-item-card {
+        gap: 5px;
+        padding: 8px;
+    }
+
+    .market-item-card h3 {
+        font-size: 12px;
+    }
+
+    .market-item-card p,
+    .hunt-card p,
+    .inventory-card p {
+        font-size: 10px;
+        line-height: 1.35;
+    }
+
+    .market-heading {
+        align-items: flex-start;
+    }
+
+    .market-heading .muted {
+        margin-top: 4px;
+        font-size: 10px;
+    }
+
+    .hunt-card {
+        gap: 6px;
+        padding: 8px;
+    }
+
+    .hunt-card-title,
+    .inventory-card-title {
+        gap: 6px;
+        font-size: 12px;
+    }
+
+    .hunt-icon {
+        width: 29px;
+        height: 29px;
+        flex-basis: 29px;
+        font-size: 14px;
+    }
+
+    .hunt-actions .w3-button {
+        width: 100%;
+        min-height: 34px;
+        padding: 5px;
+        font-size: 10px;
+    }
+
+    .inventory-heading {
+        align-items: flex-start;
+    }
+
+    .inventory-heading h2 {
+        font-size: 19px;
+    }
+
+    .auto-sell-toggle {
+        font-size: 10px;
+    }
+
+    .inventory-list {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 5px;
+    }
+
+    .inventory-card {
+        gap: 5px;
+        padding: 6px;
+    }
+
+    .inventory-card-title {
+        font-size: 11px;
+        overflow-wrap: anywhere;
+    }
+
+    .inventory-card-actions {
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .inventory-card-actions .w3-button {
+        min-height: 29px;
+        font-size: 10px;
+    }
+
+    .realm-path-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+    }
+
+    .realm-path-card {
+        gap: 5px;
+        padding: 8px;
+    }
+
+    .realm-path-card h3 {
+        font-size: 11px;
+    }
+
+    .realm-path-card p {
+        font-size: 10px;
+    }
+
+    .realm-path-card .w3-button {
+        width: 100%;
+        min-height: 33px;
+        padding: 5px;
+        font-size: 9px;
+    }
+
+    #chronicle {
+        display: block;
+        height: auto;
+    }
+
+    #chronicle .log-column {
+        min-height: 40dvh;
+    }
+
+    #chronicle .log-list {
+        max-height: 55dvh;
+    }
+
+    #settings > ul > li {
+        padding: 11px;
+    }
+
+    #toast {
+        display: block;
+        right: 8px;
+        bottom: max(8px, env(safe-area-inset-bottom));
+        left: 8px;
+        max-width: none;
+        font-size: 12px;
     }
 }
