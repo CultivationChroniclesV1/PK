@@ -29,9 +29,11 @@ const updateSpeed = 20
 const baseLifespan = 365 * 70
 
 const baseGameSpeed = 4
-const saveDatabaseName = "progress-knight"
-const saveStoreName = "game-saves"
-const saveRecordKey = "current"
+const saveDatabaseName = "cultivation-chronicles"
+const saveStoreName = "cultivation-saves"
+const saveRecordKey = "main-save"
+const saveFormatName = "cultivation-chronicles-save"
+const saveFormatVersion = 1
 
 let saveDatabasePromise
 let saveBlocked = false
@@ -125,6 +127,84 @@ const itemCategories = {
     "Misc": ["Book", "Dumbbells", "Personal squire", "Steel longsword", "Butler", "Sapphire charm", "Study desk", "Library"]
 }
 
+const cultivationNames = {
+    "Beggar": "Wandering Mortal",
+    "Farmer": "Spirit Herb Tender",
+    "Fisherman": "River Qi Gatherer",
+    "Miner": "Ore Vein Prospector",
+    "Blacksmith": "Artifact Smith",
+    "Merchant": "Spirit Market Trader",
+    "Squire": "Outer Sect Disciple",
+    "Footman": "Sword Disciplinarian",
+    "Veteran footman": "Inner Sect Disciple",
+    "Knight": "Sword Elder",
+    "Veteran knight": "Sword Protector",
+    "Elite knight": "Golden Core Guardian",
+    "Holy knight": "Nascent Soul Guardian",
+    "Legendary knight": "Dao Protector",
+    "Student": "Scripture Student",
+    "Apprentice mage": "Formation Apprentice",
+    "Mage": "Formation Adept",
+    "Wizard": "Formation Master",
+    "Master wizard": "Grand Formation Elder",
+    "Chairman": "Sect Master",
+    "Concentration": "Focused Mind",
+    "Productivity": "Disciplined Practice",
+    "Bargaining": "Spirit Trade",
+    "Meditation": "Dao Meditation",
+    "Strength": "Body Tempering",
+    "Battle tactics": "Sword Intent",
+    "Muscle memory": "Iron Body Method",
+    "Mana control": "Qi Circulation",
+    "Immortality": "Longevity Scripture",
+    "Time warping": "Temporal Dao",
+    "Super immortality": "Immortal Constitution",
+    "Dark influence": "Demonic Dao",
+    "Evil control": "Demonic Qi Control",
+    "Intimidation": "Dreadful Presence",
+    "Demon training": "Demon Body Refinement",
+    "Blood meditation": "Blood Dao",
+    "Demon's wealth": "Demonic Fortune",
+    "Homeless": "Open-Air Meditation",
+    "Tent": "Cloth Cultivation Shelter",
+    "Wooden hut": "Hermit's Hut",
+    "Cottage": "Mountain Retreat",
+    "House": "Sect Residence",
+    "Large house": "Inner-Court Residence",
+    "Small palace": "Jade Pavilion",
+    "Grand palace": "Celestial Palace",
+    "Book": "Cultivation Manual",
+    "Dumbbells": "Stone Training Weights",
+    "Personal squire": "Spirit Attendant",
+    "Steel longsword": "Spirit-forged Blade",
+    "Butler": "Household Steward",
+    "Sapphire charm": "Jade Qi Pendant",
+    "Study desk": "Scripture Desk",
+    "Library": "Sect Scripture Hall",
+}
+
+const cultivationCategories = {
+    "Common work": "Mortal Paths",
+    "Military": "Sword Sect",
+    "The Arcane Association": "Formation & Alchemy Hall",
+    "Fundamentals": "Foundational Dao",
+    "Combat": "Body & Sword Arts",
+    "Magic": "Qi & Longevity",
+    "Dark magic": "Forbidden Dao",
+    "Properties": "Abodes",
+    "Misc": "Treasures",
+}
+
+const cultivationRealms = [
+    {name: "Qi Gathering", threshold: 0},
+    {name: "Foundation Establishment", threshold: 10},
+    {name: "Core Formation", threshold: 30},
+    {name: "Nascent Soul", threshold: 60},
+    {name: "Spirit Severing", threshold: 100},
+    {name: "Dao Seeking", threshold: 160},
+    {name: "Immortal Ascendant", threshold: 240},
+]
+
 const headerRowColors = {
     "Common work": "#55a630",
     "Military": "#e63946",
@@ -204,6 +284,41 @@ const tooltips = {
 const units = ["", "k", "M", "B", "T", "q", "Q", "Sx", "Sp", "Oc"];
 
 const jobTabButton = document.getElementById("jobTabButton")
+
+function getCultivationName(name) {
+    return cultivationNames[name] || name
+}
+
+function getCultivationCategory(name) {
+    return cultivationCategories[name] || name
+}
+
+function getCultivationTooltip(name, categoryType) {
+    if (categoryType == itemCategories) {
+        return "A sect treasure to support your cultivation and refine the spirit within."
+    }
+    if (categoryType == skillCategories) {
+        return "Practice this Dao art to deepen your insight and strengthen your cultivation."
+    }
+    return "Follow this cultivation path to gain experience, spirit stones, and standing in the sect."
+}
+
+function getCultivationProfile() {
+    const skills = Object.values(gameData.taskData).filter(task => task instanceof Skill)
+    const qi = skills.reduce((total, skill) => total + skill.level, 0)
+    const currentRealmIndex = cultivationRealms.reduce((index, realm, candidateIndex) => {
+        return qi >= realm.threshold ? candidateIndex : index
+    }, 0)
+    const realm = cultivationRealms[currentRealmIndex]
+    const nextRealm = cultivationRealms[currentRealmIndex + 1]
+    const daoInsight = (gameData.taskData["Meditation"]?.level || 0)
+        + (gameData.taskData["Concentration"]?.level || 0)
+    const progress = nextRealm
+        ? Math.min(100, ((qi - realm.threshold) / (nextRealm.threshold - realm.threshold)) * 100)
+        : 100
+
+    return {qi, daoInsight, realm, progress}
+}
 
 function getBaseLog(x, y) {
     return Math.log(y) / Math.log(x);
@@ -428,9 +543,10 @@ function createRequiredRow(categoryName) {
 
 function createHeaderRow(templates, categoryType, categoryName) {
     var headerRow = templates.headerRow.content.firstElementChild.cloneNode(true)
-    headerRow.getElementsByClassName("category")[0].textContent = categoryName
+    headerRow.getElementsByClassName("category")[0].textContent = getCultivationCategory(categoryName)
     if (categoryType != itemCategories) {
-        headerRow.getElementsByClassName("valueType")[0].textContent = categoryType == jobCategories ? "Income/day" : "Effect"
+        headerRow.getElementsByClassName("valueType")[0].textContent =
+            categoryType == jobCategories ? "Spirit stones / day" : "Cultivation effect"
     }
 
     headerRow.style.backgroundColor = headerRowColors[categoryName]
@@ -443,8 +559,8 @@ function createHeaderRow(templates, categoryType, categoryName) {
 
 function createRow(templates, name, categoryName, categoryType) {
     var row = templates.row.content.firstElementChild.cloneNode(true)
-    row.getElementsByClassName("name")[0].textContent = name
-    row.getElementsByClassName("tooltipText")[0].textContent = tooltips[name]
+    row.getElementsByClassName("name")[0].textContent = getCultivationName(name)
+    row.getElementsByClassName("tooltipText")[0].textContent = getCultivationTooltip(name, categoryType)
     row.id = "row " + name
     if (categoryType != itemCategories) {
         row.getElementsByClassName("progressBar")[0].onclick = function() {setTask(name)}
@@ -482,7 +598,7 @@ function updateQuickTaskDisplay(taskType) {
     var currentTask = taskType == "job" ? gameData.currentJob : gameData.currentSkill
     var quickTaskDisplayElement = document.getElementById("quickTaskDisplay")
     var progressBar = quickTaskDisplayElement.getElementsByClassName(taskType)[0]
-    progressBar.getElementsByClassName("name")[0].textContent = currentTask.name + " lvl " + currentTask.level
+    progressBar.getElementsByClassName("name")[0].textContent = getCultivationName(currentTask.name) + " · " + currentTask.level
     progressBar.getElementsByClassName("progressFill")[0].style.width = currentTask.xp / currentTask.getMaxXp() * 100 + "%"
 }
 
@@ -533,13 +649,13 @@ function updateRequiredRows(data, categoryType) {
             if (data == gameData.taskData) {
                 if (requirementObject instanceof EvilRequirement) {
                     evilElement.classList.remove("hiddenTask")
-                    evilElement.textContent = format(requirements[0].requirement) + " evil"
+                    evilElement.textContent = format(requirements[0].requirement) + " demonic qi"
                 } else {
                     levelElement.classList.remove("hiddenTask")
                     for (requirement of requirements) {
                         var task = gameData.taskData[requirement.task]
                         if (task.level >= requirement.requirement) continue
-                        var text = " " + requirement.task + " level " + format(task.level) + "/" + format(requirement.requirement) + ","
+                        var text = " " + getCultivationName(requirement.task) + " stage " + format(task.level) + "/" + format(requirement.requirement) + ","
                         finalText += text
                     }
                     finalText = finalText.substring(0, finalText.length - 1)
@@ -629,6 +745,12 @@ function updateText() {
 
     document.getElementById("timeWarpingDisplay").textContent = "x" + gameData.taskData["Time warping"].getEffect().toFixed(2)
     document.getElementById("timeWarpingButton").textContent = gameData.timeWarpingEnabled ? "Disable warp" : "Enable warp"
+
+    const cultivationProfile = getCultivationProfile()
+    document.getElementById("realmName").textContent = cultivationProfile.realm.name
+    document.getElementById("qiDisplay").textContent = format(cultivationProfile.qi)
+    document.getElementById("daoDisplay").textContent = format(cultivationProfile.daoInsight)
+    document.getElementById("realmProgress").style.width = cultivationProfile.progress + "%"
 }
 
 function setSignDisplay() {
@@ -803,27 +925,7 @@ function format(number) {
 }
 
 function formatCoins(coins, element) {
-    var tiers = ["p", "g", "s"]
-    var colors = {
-        "p": "#79b9c7",
-        "g": "#E5C100",
-        "s": "#a8a8a8",
-        "c": "#a15c2f"
-    }
-    var leftOver = coins
-    var i = 0
-    for (tier of tiers) {
-        var x = Math.floor(leftOver / Math.pow(10, (tiers.length - i) * 2))
-        var leftOver = Math.floor(leftOver - x * Math.pow(10, (tiers.length - i) * 2))
-        var text = format(String(x)) + tier + " "
-        element.children[i].textContent = x > 0 ? text : ""
-        element.children[i].style.color = colors[tier]
-        i += 1
-    }
-    if (leftOver == 0 && coins > 0) {element.children[3].textContent = ""; return}
-    var text = String(Math.floor(leftOver)) + "c"
-    element.children[3].textContent = text
-    element.children[3].style.color = colors["c"]
+    element.textContent = format(Math.floor(coins)) + " spirit stones"
 }
 
 function getTaskElement(taskName) {
@@ -1007,7 +1109,7 @@ function openSaveDatabase() {
 
 async function readSavedGameData() {
     const database = await openSaveDatabase()
-    return new Promise((resolve, reject) => {
+    const savedData = await new Promise((resolve, reject) => {
         const request = database.transaction(saveStoreName, "readonly")
             .objectStore(saveStoreName)
             .get(saveRecordKey)
@@ -1015,13 +1117,43 @@ async function readSavedGameData() {
         request.onsuccess = () => resolve(request.result ?? null)
         request.onerror = () => reject(request.error || new Error("Unable to read the saved game."))
     })
+    if (savedData !== null) return savedData
+
+    return readLegacySavedGameData()
 }
 
-async function writeSavedGameData(serializedGameData) {
+async function readLegacySavedGameData() {
+    if (typeof indexedDB.databases !== "function") return null
+
+    const databases = await indexedDB.databases()
+    if (!databases.some(database => database.name === "progress-knight")) return null
+
+    const legacyDatabase = await new Promise((resolve, reject) => {
+        const request = indexedDB.open("progress-knight")
+        request.onsuccess = () => resolve(request.result)
+        request.onerror = () => reject(request.error || new Error("Unable to open the previous save database."))
+    })
+
+    try {
+        if (!legacyDatabase.objectStoreNames.contains("game-saves")) return null
+        return await new Promise((resolve, reject) => {
+            const request = legacyDatabase.transaction("game-saves", "readonly")
+                .objectStore("game-saves")
+                .get("current")
+
+            request.onsuccess = () => resolve(request.result ?? null)
+            request.onerror = () => reject(request.error || new Error("Unable to read the previous save."))
+        })
+    } finally {
+        legacyDatabase.close()
+    }
+}
+
+async function writeSavedGameData(saveData) {
     const database = await openSaveDatabase()
     return new Promise((resolve, reject) => {
         const transaction = database.transaction(saveStoreName, "readwrite")
-        transaction.objectStore(saveStoreName).put(serializedGameData, saveRecordKey)
+        transaction.objectStore(saveStoreName).put(encodeSaveCode(saveData), saveRecordKey)
         transaction.oncomplete = resolve
         transaction.onerror = () => reject(transaction.error || new Error("Unable to write the saved game."))
         transaction.onabort = () => reject(transaction.error || new Error("The save transaction was aborted."))
@@ -1045,7 +1177,7 @@ function isRecord(value) {
 
 function validateGameSave(data) {
     if (!isRecord(data) || !isRecord(data.taskData) || !isRecord(data.itemData)) {
-        throw new Error("This file is not a valid Progress Knight save.")
+        throw new Error("This is not a valid cultivation save state.")
     }
     if (!isRecord(data.requirements)) {
         throw new Error("The save is missing its unlock data.")
@@ -1105,7 +1237,48 @@ function serializeGameData() {
     for (const requirement of Object.values(saveData.requirements || {})) {
         delete requirement.elements
     }
-    return JSON.stringify(saveData)
+    return saveData
+}
+
+function encodeSaveCode(saveData) {
+    const envelope = {
+        format: saveFormatName,
+        version: saveFormatVersion,
+        data: saveData,
+    }
+    const bytes = new TextEncoder().encode(JSON.stringify(envelope))
+    let binary = ""
+    for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000))
+    }
+    return btoa(binary)
+}
+
+function decodeSaveCode(saveCode) {
+    if (typeof saveCode !== "string" || !saveCode.trim()) {
+        throw new Error("Paste a Base64 save code first.")
+    }
+
+    const base64 = saveCode.replace(/\s/g, "")
+    let decoded
+    try {
+        const binary = atob(base64)
+        const bytes = Uint8Array.from(binary, character => character.charCodeAt(0))
+        decoded = JSON.parse(new TextDecoder().decode(bytes))
+    } catch (error) {
+        throw new Error("This is not a valid Base64-encoded JSON save code.")
+    }
+
+    if (isRecord(decoded) && decoded.format === saveFormatName) {
+        if (decoded.version !== saveFormatVersion) {
+            throw new Error(`Unsupported save format version: ${decoded.version}.`)
+        }
+        validateGameSave(decoded.data)
+        return decoded.data
+    }
+
+    validateGameSave(decoded)
+    return decoded
 }
 
 function setSaveStatus(message, isError = false) {
@@ -1115,7 +1288,7 @@ function setSaveStatus(message, isError = false) {
 }
 
 function reportSaveError(action, error) {
-    console.error(`Progress Knight could not ${action}:`, error)
+    console.error(`Cultivation Chronicles could not ${action}:`, error)
     setSaveStatus(`Save error: ${error.message || "An unexpected storage error occurred."}`, true)
 }
 
@@ -1148,9 +1321,17 @@ async function loadGameData() {
             return
         }
 
-        const parsedGameData = JSON.parse(savedGameData)
+        let parsedGameData
+        if (typeof savedGameData === "string" && savedGameData.trimStart().startsWith("{")) {
+            parsedGameData = JSON.parse(savedGameData)
+        } else {
+            parsedGameData = decodeSaveCode(savedGameData)
+        }
         validateGameSave(parsedGameData)
         restoreGameData(parsedGameData)
+        if (typeof savedGameData === "string" && savedGameData.trimStart().startsWith("{")) {
+            await writeSavedGameData(serializeGameData())
+        }
         setSaveStatus("Save loaded from this browser.")
     } catch (error) {
         saveBlocked = true
@@ -1184,45 +1365,76 @@ function update() {
 }
 
 async function resetGameData() {
+    const previousSaveBlocked = saveBlocked
+    saveBlocked = true
     try {
         await deleteSavedGameData()
         location.reload()
     } catch (error) {
+        saveBlocked = previousSaveBlocked
         reportSaveError("reset your game", error)
     }
 }
 
-async function importGameData(file) {
-    if (!file) return
-
+async function importGameData() {
+    const previousSaveBlocked = saveBlocked
     try {
-        const importedGameData = JSON.parse(await file.text())
-        validateGameSave(importedGameData)
-        await writeSavedGameData(JSON.stringify(importedGameData))
-        saveBlocked = false
-        setSaveStatus("Save imported. Reloading…")
+        const importedGameData = decodeSaveCode(document.getElementById("saveCode").value)
+        saveBlocked = true
+        await writeSavedGameData(importedGameData)
+        setSaveStatus("Save code imported. Reloading…")
         location.reload()
     } catch (error) {
-        reportSaveError("import this file", error)
-    } finally {
-        document.getElementById("saveFileInput").value = ""
+        saveBlocked = previousSaveBlocked
+        reportSaveError("import this save code", error)
     }
 }
 
 async function exportGameData() {
     try {
-        const serializedGameData = serializeGameData()
-        const file = new Blob([serializedGameData], {type: "application/json"})
-        const url = URL.createObjectURL(file)
-        const link = document.createElement("a")
-        link.href = url
-        link.download = `progress-knight-save-${new Date().toISOString().slice(0, 10)}.json`
-        link.click()
-        setTimeout(() => URL.revokeObjectURL(url), 1000)
-        await writeSavedGameData(serializedGameData)
-        setSaveStatus("Save exported as a JSON file.")
+        const saveCode = encodeSaveCode(serializeGameData())
+        document.getElementById("saveCode").value = saveCode
+        await writeSavedGameData(serializeGameData())
+        setSaveStatus("Base64 save code generated. Copy it to keep a backup.")
     } catch (error) {
         reportSaveError("export your game", error)
+    }
+}
+
+async function copySaveCode() {
+    try {
+        const saveCodeElement = document.getElementById("saveCode")
+        if (!saveCodeElement.value) await exportGameData()
+        if (!saveCodeElement.value) return
+        await navigator.clipboard.writeText(saveCodeElement.value)
+        setSaveStatus("Save code copied to clipboard.")
+    } catch (error) {
+        reportSaveError("copy your save code", error)
+    }
+}
+
+async function toggleFullscreen() {
+    try {
+        if (!document.fullscreenElement) {
+            if (!document.documentElement.requestFullscreen) {
+                throw new Error("Fullscreen is unavailable in this browser; the layout will still fit the screen.")
+            }
+            await document.documentElement.requestFullscreen()
+            if (screen.orientation?.lock) {
+                try {
+                    await screen.orientation.lock("landscape")
+                } catch {
+                    setSaveStatus("Fullscreen enabled. The cultivation view is fitted to your screen.")
+                }
+            }
+        } else {
+            await document.exitFullscreen()
+            screen.orientation?.unlock?.()
+        }
+        document.querySelector("[onclick='toggleFullscreen()']").textContent =
+            document.fullscreenElement ? "Exit fullscreen" : "Enter fullscreen / fit screen"
+    } catch (error) {
+        reportSaveError("change display mode", error)
     }
 }
 
