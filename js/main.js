@@ -28,13 +28,13 @@ var gameData = {
     huntCount: 0,
     playerHp: 300,
     selectedEnemy: null,
-    activePath: "Mortal Meridian",
     marketOffers: [],
     marketRefreshAt: 0,
     autoSellDuplicates: true,
 }
 
 var tempData = {}
+let freshGameData = null
 
 var skillWithLowestMaxXp = null
 
@@ -61,7 +61,6 @@ let huntPausedAt = null
 let lastHuntUiUpdate = 0
 let lastMarketUiUpdate = 0
 let lastRenderedHuntStrength = null
-let lastRenderedPathState = null
 
 const permanentUnlocks = ["Scheduling", "Shop", "Automation", "Quick task display"]
 
@@ -112,6 +111,29 @@ const skillBaseData = {
     "Blood meditation": {name: "Blood meditation", maxXp: 100, effect: 0.01, description: "Evil gain"},
     "Demon's wealth": {name: "Demon's wealth", maxXp: 100, effect: 0.002, description: "Job pay"},
 
+    "Mortal Meridian": {name: "Mortal Meridian", maxXp: 100, effect: 0.01, description: "Qi practice", qiBonus: 0.02},
+    "Foundation Meridian": {name: "Foundation Meridian", maxXp: 100, effect: 0.01, description: "Qi practice", qiBonus: 0.07},
+    "Core Meridian": {name: "Core Meridian", maxXp: 100, effect: 0.01, description: "Qi practice", qiBonus: 0.14},
+    "Nascent Soul Meridian": {name: "Nascent Soul Meridian", maxXp: 100, effect: 0.01, description: "Qi practice", qiBonus: 0.19},
+    "Severed Meridian": {name: "Severed Meridian", maxXp: 100, effect: 0.01, description: "Qi practice", qiBonus: 0.25},
+    "Dao Meridian": {name: "Dao Meridian", maxXp: 100, effect: 0.01, description: "Qi practice", qiBonus: 0.32},
+    "Immortal Meridian": {name: "Immortal Meridian", maxXp: 100, effect: 0.01, description: "Qi practice", qiBonus: 0.4},
+
+    "Iron Body Path": {name: "Iron Body Path", maxXp: 100, effect: 0.01, description: "Body practice", qiBonus: 0.04},
+    "Jade Body Path": {name: "Jade Body Path", maxXp: 100, effect: 0.01, description: "Body practice", qiBonus: 0.1},
+    "Golden Body Path": {name: "Golden Body Path", maxXp: 100, effect: 0.01, description: "Body practice", qiBonus: 0.16},
+    "Soul Tempering Path": {name: "Soul Tempering Path", maxXp: 100, effect: 0.01, description: "Body practice", qiBonus: 0.21},
+    "Spirit Severing Body Path": {name: "Spirit Severing Body Path", maxXp: 100, effect: 0.01, description: "Body practice", qiBonus: 0.28},
+    "Dao Body Path": {name: "Dao Body Path", maxXp: 100, effect: 0.01, description: "Body practice", qiBonus: 0.35},
+    "Immortal Body Path": {name: "Immortal Body Path", maxXp: 100, effect: 0.01, description: "Body practice", qiBonus: 0.45},
+
+    "Qi Gathering Path": {name: "Qi Gathering Path", maxXp: 100, effect: 0.01, description: "Qi practice", qiBonus: 0.03},
+    "Foundation Qi Path": {name: "Foundation Qi Path", maxXp: 100, effect: 0.01, description: "Qi practice", qiBonus: 0.08},
+    "Golden Core Circulation": {name: "Golden Core Circulation", maxXp: 100, effect: 0.01, description: "Qi practice", qiBonus: 0.15},
+    "Nascent Soul Nourishment": {name: "Nascent Soul Nourishment", maxXp: 100, effect: 0.01, description: "Qi practice", qiBonus: 0.2},
+    "Spirit Qi Severing": {name: "Spirit Qi Severing", maxXp: 100, effect: 0.01, description: "Qi practice", qiBonus: 0.27},
+    "Dao Breath Path": {name: "Dao Breath Path", maxXp: 100, effect: 0.01, description: "Qi practice", qiBonus: 0.34},
+    "Immortal Breath Path": {name: "Immortal Breath Path", maxXp: 100, effect: 0.01, description: "Qi practice", qiBonus: 0.43},
 }
 
 const itemBaseData = {
@@ -141,9 +163,9 @@ const jobCategories = {
 }
 
 const skillCategories = {
-    "Fundamentals": ["Concentration", "Productivity", "Bargaining", "Meditation"],
-    "Combat": ["Strength", "Battle tactics", "Muscle memory"],
-    "Magic": ["Mana control", "Immortality", "Time warping", "Super immortality"],
+    "Fundamentals": ["Concentration", "Productivity", "Bargaining", "Meditation", "Mortal Meridian", "Foundation Meridian", "Core Meridian", "Nascent Soul Meridian", "Severed Meridian", "Dao Meridian", "Immortal Meridian"],
+    "Combat": ["Strength", "Battle tactics", "Muscle memory", "Iron Body Path", "Jade Body Path", "Golden Body Path", "Soul Tempering Path", "Spirit Severing Body Path", "Dao Body Path", "Immortal Body Path"],
+    "Magic": ["Qi Gathering Path", "Foundation Qi Path", "Golden Core Circulation", "Nascent Soul Nourishment", "Spirit Qi Severing", "Dao Breath Path", "Immortal Breath Path", "Mana control", "Immortality", "Time warping", "Super immortality"],
     "Dark magic": ["Dark influence", "Evil control", "Intimidation", "Demon training", "Blood meditation", "Demon's wealth"]
 }
 
@@ -228,18 +250,6 @@ const cultivationRealms = [
     {name: "Spirit Severing", threshold: 100},
     {name: "Dao Seeking", threshold: 160},
     {name: "Immortal Ascendant", threshold: 240},
-]
-
-const realmPaths = [
-    {name: "Mortal Meridian", realm: 0, stage: 1, strength: 10, qiBonus: 0.02, description: "A steady path for the first breath of qi."},
-    {name: "Iron Body Path", realm: 0, stage: 6, strength: 16, qiBonus: 0.04, description: "Temper the body before seeking higher realms."},
-    {name: "Qi Gathering Path", realm: 1, stage: 1, strength: 24, qiBonus: 0.07, description: "Draw qi through every meridian."},
-    {name: "Jade Foundation Path", realm: 1, stage: 7, strength: 36, qiBonus: 0.1, description: "Set a stable foundation for future breakthroughs."},
-    {name: "Golden Core Path", realm: 2, stage: 1, strength: 48, qiBonus: 0.14, description: "Condense the core and refine qi with precision."},
-    {name: "Nascent Soul Path", realm: 3, stage: 1, strength: 64, qiBonus: 0.19, description: "Nourish the soul beyond the limits of the body."},
-    {name: "Spirit Severing Path", realm: 4, stage: 1, strength: 82, qiBonus: 0.25, description: "Cut away worldly bonds and sharpen the Dao."},
-    {name: "Dao Seeking Path", realm: 5, stage: 1, strength: 102, qiBonus: 0.32, description: "Seek the origin of the laws that shape the realms."},
-    {name: "Immortal Ascendant Path", realm: 6, stage: 1, strength: 130, qiBonus: 0.4, description: "Walk beyond the mortal heavens."},
 ]
 
 const headerRowColors = {
@@ -357,20 +367,23 @@ function getStageQiRequirement() {
 function getQiPerDay() {
     const meditation = gameData.taskData["Meditation"]?.level || 0
     const currentArtLevel = gameData.currentSkill?.level || 0
-    const activePath = realmPaths.find(path => path.name === gameData.activePath)
-    return (2 + meditation * 0.05 + currentArtLevel * 0.01) * (1 + (activePath?.qiBonus || 0))
+    const pathBonus = gameData.currentSkill?.baseData.qiBonus || 0
+    return (2 + meditation * 0.05 + currentArtLevel * 0.01) * (1 + pathBonus)
 }
 
 function gainCultivationQi() {
-    if (gameData.stage >= 12) return
+    if (gameData.stage >= 12) {
+        if (gameData.realmIndex < cultivationRealms.length - 1) attemptBreakthrough()
+        return
+    }
     const qiGained = getQiPerDay() * applySpeed(1)
     gameData.qi += qiGained
     gameData.totalQi += qiGained
     if (gameData.qi >= getStageQiRequirement()) {
         gameData.qi -= getStageQiRequirement()
         gameData.stage += 1
-        renderRealmPaths()
         renderHunting()
+        if (gameData.stage >= 12) attemptBreakthrough()
     }
 }
 
@@ -838,8 +851,9 @@ function renderMarketItems() {
         if (!item) return
         const card = document.createElement("article")
         card.className = `market-item-card tier-${item.tier.toLowerCase()}`
-        const icon = document.createElement("i")
-        icon.className = item.icon
+        const icon = document.createElement("span")
+        icon.className = "market-item-icon"
+        icon.textContent = item.icon
         icon.setAttribute("aria-hidden", "true")
         const tier = document.createElement("span")
         tier.className = "item-tier"
@@ -855,43 +869,6 @@ function renderMarketItems() {
         button.disabled = gameData.coins < item.marketPrice
         button.onclick = () => buyMarketOffer(offer.id)
         card.append(icon, tier, title, description, button)
-        list.appendChild(card)
-    })
-}
-
-function setActivePath(name) {
-    const path = realmPaths.find(candidate => candidate.name === name)
-    if (!path || gameData.realmIndex < path.realm
-        || (gameData.realmIndex === path.realm && gameData.stage < path.stage)
-        || getAttributes().strength < path.strength) return
-    gameData.activePath = name
-    renderRealmPaths()
-    updateUI()
-}
-
-function renderRealmPaths() {
-    const list = document.getElementById("realmPathList")
-    list.replaceChildren()
-    const currentStrength = getAttributes().strength
-    lastRenderedPathState = `${gameData.realmIndex}:${gameData.stage}:${currentStrength}:${gameData.activePath}`
-    realmPaths.forEach(path => {
-        const unlocked = gameData.realmIndex > path.realm
-            || (gameData.realmIndex === path.realm && gameData.stage >= path.stage)
-        const meetsStrength = currentStrength >= path.strength
-        const card = document.createElement("article")
-        card.className = "realm-path-card"
-        const title = document.createElement("h3")
-        title.textContent = path.name
-        const description = document.createElement("p")
-        description.textContent = `${path.description} +${Math.round(path.qiBonus * 100)}% qi.`
-        const button = document.createElement("button")
-        button.className = "w3-button"
-        button.disabled = !unlocked || !meetsStrength || gameData.activePath === path.name
-        button.textContent = gameData.activePath === path.name ? "Active path" : unlocked && meetsStrength
-            ? "Choose path"
-            : `Requires ${cultivationRealms[path.realm].name} · stage ${path.stage} · strength ${path.strength}`
-        button.onclick = () => setActivePath(path.name)
-        card.append(title, description, button)
         list.appendChild(card)
     })
 }
@@ -925,12 +902,10 @@ function renderHunting() {
         title.className = "hunt-card-title"
         const icon = document.createElement("span")
         icon.className = "hunt-icon"
-        const iconElement = document.createElement("i")
-        iconElement.className = enemy.icon
-        iconElement.setAttribute("aria-hidden", "true")
+        icon.textContent = enemy.icon
+        icon.setAttribute("aria-hidden", "true")
         const enemyName = document.createElement("span")
         enemyName.textContent = enemy.name
-        icon.appendChild(iconElement)
         title.append(icon, enemyName)
         const details = document.createElement("p")
         details.textContent = `HP ${enemy.hp} · damage ${enemy.damage} · reward ${format(enemy.reward)} stones · ${enemy.durationSec}s`
@@ -1030,12 +1005,11 @@ function renderLogs() {
     storyLog.replaceChildren()
     battleLog.replaceChildren()
     gameData.storyLog
-        .filter(entry => !/\b(?:advance to stage|advanced to stage|fell to stage)\s+\d+/i.test(entry.message))
+        .filter(entry => !/\bstage\s+\d+\b|\badvanced in practice\b/i.test(entry.message))
         .forEach(entry => {
         const row = document.createElement("div")
         row.className = "log-entry"
-        const message = entry.message.replace(/,\s*stage\s+\d+\b/gi, "")
-        row.textContent = `Year ${entry.year}: ${message}`
+        row.textContent = `Year ${entry.year}: ${entry.message}`
         storyLog.appendChild(row)
     })
     gameData.battleLog.forEach(entry => {
@@ -1065,7 +1039,6 @@ function attemptBreakthrough() {
         gameData.lifespanPenalty += 3
         addStoryEntry("Tribulation failed. Your cultivation slipped, and your lifespan limit shortened by 3 years.")
     }
-    renderRealmPaths()
     renderHunting()
     updateUI()
 }
@@ -1201,6 +1174,11 @@ function updateRequiredRows(data, categoryType) {
                 if (requirementObject instanceof EvilRequirement) {
                     evilElement.classList.remove("hiddenTask")
                     evilElement.textContent = format(requirements[0].requirement) + " demonic qi"
+                } else if (requirementObject instanceof CultivationRequirement) {
+                    levelElement.classList.remove("hiddenTask")
+                    const requirement = requirements[0]
+                    const realmName = cultivationRealms[requirement.realm].name
+                    levelElement.textContent = `Reach ${realmName}, stage ${requirement.stage}`
                 } else {
                     levelElement.classList.remove("hiddenTask")
                     for (requirement of requirements) {
@@ -1306,11 +1284,6 @@ function updateText() {
     document.getElementById("stageDisplay").textContent = gameData.stage
     document.getElementById("qiRateDisplay").textContent = format(gameData.stage >= 12 ? 0 : getQiPerDay())
     document.getElementById("realmProgress").style.width = cultivationProfile.progress + "%"
-    const breakthroughButton = document.getElementById("breakthroughButton")
-    breakthroughButton.classList.toggle("hidden", gameData.stage < 12)
-    breakthroughButton.disabled = gameData.realmIndex >= cultivationRealms.length - 1
-    breakthroughButton.textContent = breakthroughButton.disabled ? "Highest realm reached" : "Attempt breakthrough"
-
     const attributes = getAttributes()
     document.getElementById("strengthDisplay").textContent = format(attributes.strength)
     document.getElementById("vitalityDisplay").textContent = format(attributes.vitality)
@@ -1371,11 +1344,7 @@ function createItemData(baseData) {
 }
 
 function doCurrentTask(task) {
-    const previousLevel = task.level
     task.increaseXp()
-    if (task.level > previousLevel) {
-        addStoryEntry(`${getCultivationName(task.name)} advanced in practice.`)
-    }
     if (task instanceof Job) {
         increaseCoins()
     }
@@ -1569,7 +1538,6 @@ function rebirthReset() {
     gameData.realmIndex = 0
     gameData.lifespanBonus = 0
     gameData.lifespanPenalty = 0
-    gameData.activePath = "Mortal Meridian"
     gameData.playerHp = 300
     gameData.selectedEnemy = null
     activeHuntStartedAt = 0
@@ -1653,6 +1621,8 @@ function assignMethods() {
             requirement = Object.assign(new AgeRequirement(requirement.elements, requirement.requirements), requirement)
         } else if (requirement.type == "evil") {
             requirement = Object.assign(new EvilRequirement(requirement.elements, requirement.requirements), requirement)
+        } else if (requirement.type == "cultivation") {
+            requirement = Object.assign(new CultivationRequirement(requirement.elements, requirement.requirements), requirement)
         }
 
         var tempRequirement = tempData["requirements"][key]
@@ -1788,7 +1758,7 @@ function validateGameSave(data) {
     }
     for (const [name, requirement] of Object.entries(data.requirements)) {
         if (!isRecord(requirement) || typeof requirement.completed !== "boolean"
-            || !["task", "coins", "age", "evil"].includes(requirement.type)) {
+            || !["task", "coins", "age", "evil", "cultivation"].includes(requirement.type)) {
             throw new Error(`The save has invalid unlock data for ${name}.`)
         }
     }
@@ -1821,9 +1791,6 @@ function validateGameSave(data) {
     }
     if ("autoSellDuplicates" in data && typeof data.autoSellDuplicates !== "boolean") {
         throw new Error("The save has an invalid duplicate-sale setting.")
-    }
-    if ("activePath" in data && !realmPaths.some(path => path.name === data.activePath)) {
-        throw new Error("The save has an invalid cultivation path.")
     }
     if ("selectedEnemy" in data && data.selectedEnemy !== null
         && !enemyData.some(enemy => enemy.name === data.selectedEnemy)) {
@@ -1866,7 +1833,7 @@ function validateGameSave(data) {
             throw new Error("The save contains an unknown job or skill.")
         }
         for (const field of ["level", "maxLevel", "xp"]) {
-            if (!Number.isFinite(task[field])) {
+            if (!Number.isFinite(task[field]) || task[field] < 0) {
                 throw new Error(`The save has invalid ${field} data for ${name}.`)
             }
         }
@@ -1892,12 +1859,162 @@ function validateGameSave(data) {
     }
 }
 
-function serializeGameData() {
-    const saveData = JSON.parse(JSON.stringify(gameData))
+function serializeGameData(source = gameData) {
+    const saveData = JSON.parse(JSON.stringify(source))
     for (const requirement of Object.values(saveData.requirements || {})) {
         delete requirement.elements
     }
     return saveData
+}
+
+function normalizeGameSave(data) {
+    if (!isRecord(data)) throw new Error("This is not a valid cultivation save state.")
+
+    const defaults = serializeGameData(freshGameData || gameData)
+    let repaired = false
+    const markRepaired = () => { repaired = true }
+    const normalized = {...defaults, ...data}
+    const sourceTasks = isRecord(data.taskData) ? data.taskData : {}
+    const sourceItems = isRecord(data.itemData) ? data.itemData : {}
+    const sourceRequirements = isRecord(data.requirements) ? data.requirements : {}
+    if (!isRecord(data.taskData) || !isRecord(data.itemData) || !isRecord(data.requirements)) markRepaired()
+
+    normalized.taskData = {}
+    for (const [name, defaultTask] of Object.entries(defaults.taskData)) {
+        const savedTask = sourceTasks[name]
+        const task = isRecord(savedTask) ? {...defaultTask, ...savedTask, name} : {...defaultTask}
+        if (!isRecord(savedTask)) markRepaired()
+        for (const field of ["level", "maxLevel", "xp"]) {
+            if (!Number.isFinite(task[field]) || task[field] < 0) {
+                task[field] = defaultTask[field]
+                markRepaired()
+            }
+        }
+        normalized.taskData[name] = task
+    }
+
+    normalized.itemData = {}
+    for (const [name, defaultItem] of Object.entries(defaults.itemData)) {
+        const savedItem = sourceItems[name]
+        normalized.itemData[name] = isRecord(savedItem) ? {...defaultItem, ...savedItem, name} : {...defaultItem}
+        if (!isRecord(savedItem)) markRepaired()
+    }
+
+    normalized.requirements = {}
+    for (const [name, defaultRequirement] of Object.entries(defaults.requirements)) {
+        const savedRequirement = sourceRequirements[name]
+        const savedCompleted = isRecord(savedRequirement) && savedRequirement.completed === true
+        normalized.requirements[name] = {
+            ...defaultRequirement,
+            type: defaultRequirement.type,
+            completed: permanentUnlocks.includes(name) && savedCompleted,
+        }
+        if (!isRecord(savedRequirement) || savedRequirement.type !== defaultRequirement.type) markRepaired()
+        if (savedCompleted && !permanentUnlocks.includes(name)) markRepaired()
+    }
+
+    const validCurrentTask = (task, baseData) =>
+        isRecord(task) && typeof task.name === "string" && Object.hasOwn(baseData, task.name)
+    if (!validCurrentTask(data.currentJob, jobBaseData)) {
+        normalized.currentJob = defaults.currentJob
+        markRepaired()
+    }
+    if (!validCurrentTask(data.currentSkill, skillBaseData)) {
+        normalized.currentSkill = defaults.currentSkill
+        markRepaired()
+    }
+    if (!isRecord(data.currentProperty) || !Object.hasOwn(itemBaseData, data.currentProperty.name)) {
+        normalized.currentProperty = defaults.currentProperty
+        markRepaired()
+    }
+    normalized.currentMisc = Array.isArray(data.currentMisc)
+        ? data.currentMisc.filter(item => isRecord(item) && Object.hasOwn(itemBaseData, item.name))
+        : []
+    if (!Array.isArray(data.currentMisc) || normalized.currentMisc.length !== data.currentMisc.length) markRepaired()
+
+    for (const field of ["coins", "days", "evil", "rebirthOneCount", "rebirthTwoCount", "qi", "totalQi",
+        "lifespanBonus", "lifespanPenalty", "huntCount", "marketRefreshAt", "playerHp"]) {
+        if (!Number.isFinite(normalized[field]) || normalized[field] < 0) {
+            normalized[field] = defaults[field]
+            markRepaired()
+        }
+    }
+    for (const field of ["paused", "timeWarpingEnabled"]) {
+        if (typeof normalized[field] !== "boolean") {
+            normalized[field] = defaults[field]
+            markRepaired()
+        }
+    }
+    if (!Number.isInteger(normalized.stage) || normalized.stage < 1 || normalized.stage > 12) {
+        normalized.stage = defaults.stage
+        markRepaired()
+    }
+    if (!Number.isInteger(normalized.realmIndex) || normalized.realmIndex < 0
+        || normalized.realmIndex >= cultivationRealms.length) {
+        normalized.realmIndex = defaults.realmIndex
+        markRepaired()
+    }
+    if (!Array.isArray(data.inventory)) {
+        normalized.inventory = []
+        markRepaired()
+    } else {
+        normalized.inventory = data.inventory.flatMap((item, index) => {
+            const definition = isRecord(item) && huntItemData.find(candidate => candidate.name === item.name)
+            if (!definition) {
+                markRepaired()
+                return []
+            }
+            const stats = isRecord(item.stats) ? item.stats : {}
+            return [{
+                ...item,
+                id: typeof item.id === "string" ? item.id : `${definition.name}-${index}-${Date.now()}`,
+                equipped: item.equipped === true,
+                description: typeof item.description === "string" ? item.description : definition.description,
+                stats: {
+                    strength: Number.isFinite(stats.strength) ? stats.strength : 0,
+                    vitality: Number.isFinite(stats.vitality) ? stats.vitality : 0,
+                    dodge: Number.isFinite(stats.dodge) ? stats.dodge : 0,
+                    maxAge: Number.isFinite(stats.maxAge) ? stats.maxAge : 0,
+                },
+                tier: typeof item.tier === "string" ? item.tier : definition.tier,
+                sellPrice: Number.isFinite(item.sellPrice) && item.sellPrice >= 0 ? item.sellPrice : definition.sellPrice,
+            }]
+        })
+    }
+    for (const field of ["storyLog", "battleLog"]) {
+        const entries = Array.isArray(data[field]) ? data[field] : []
+        normalized[field] = entries.filter(entry => isRecord(entry) && Number.isFinite(entry.year)
+            && typeof entry.message === "string"
+            && (field !== "battleLog" || ["victory", "defeat"].includes(entry.result)))
+            .map(entry => field === "battleLog" ? {...entry, item: typeof entry.item === "string" ? entry.item : null} : entry)
+        if (normalized[field].length !== entries.length) markRepaired()
+    }
+    if (!Array.isArray(data.marketOffers)) {
+        normalized.marketOffers = []
+        markRepaired()
+    } else {
+        const offeredItems = new Set()
+        normalized.marketOffers = data.marketOffers.filter(offer => {
+            if (!isRecord(offer) || typeof offer.id !== "string"
+                || !huntItemData.some(item => item.name === offer.itemName)
+                || offeredItems.has(offer.itemName)) return false
+            offeredItems.add(offer.itemName)
+            return true
+        }).slice(0, 5)
+        if (normalized.marketOffers.length !== data.marketOffers.length) markRepaired()
+    }
+    if (typeof normalized.autoSellDuplicates !== "boolean") {
+        normalized.autoSellDuplicates = defaults.autoSellDuplicates
+        markRepaired()
+    }
+    if (normalized.selectedEnemy !== null
+        && !enemyData.some(enemy => enemy.name === normalized.selectedEnemy)) {
+        normalized.selectedEnemy = null
+        markRepaired()
+    }
+    delete normalized.activePath
+
+    return {data: normalized, repaired}
 }
 
 function encodeSaveCode(saveData) {
@@ -1933,12 +2050,14 @@ function decodeSaveCode(saveCode) {
         if (decoded.version !== saveFormatVersion) {
             throw new Error(`Unsupported save format version: ${decoded.version}.`)
         }
-        validateGameSave(decoded.data)
-        return decoded.data
+        const normalized = normalizeGameSave(decoded.data)
+        validateGameSave(normalized.data)
+        return normalized.data
     }
 
-    validateGameSave(decoded)
-    return decoded
+    const normalized = normalizeGameSave(decoded)
+    validateGameSave(normalized.data)
+    return normalized.data
 }
 
 function setSaveStatus(message, isError = false) {
@@ -1963,7 +2082,9 @@ function configureSettingsAutomation() {
         const input = label.querySelector("input")
         input.id = `${original.id}Settings`
         input.checked = original.checked
-        label.querySelector("span").textContent = original.id === "autoPromote" ? "Auto-promote" : "Auto-cultivate"
+        label.querySelector("span").textContent = original.id === "autoPromote"
+            ? "Automatically promote to the next eligible job"
+            : "Automatically train the lowest-level Dao practice"
         original.addEventListener("change", () => { input.checked = original.checked })
         input.addEventListener("change", () => {
             original.checked = input.checked
@@ -1974,6 +2095,21 @@ function configureSettingsAutomation() {
     if (window.matchMedia("(max-width: 760px)").matches) {
         showToast("Auto-promote and auto-cultivate are now available in Settings.")
     }
+}
+
+function configureResponsiveLayout() {
+    const header = document.querySelector(".cultivation-header")
+    const status = document.getElementById("mobileStatus")
+    const realmCard = document.querySelector(".realm-card")
+    const moveRealmCard = () => {
+        if (window.matchMedia("(max-width: 760px)").matches) {
+            status.insertBefore(realmCard, status.querySelector(".mobile-attributes"))
+        } else {
+            header.appendChild(realmCard)
+        }
+    }
+    moveRealmCard()
+    window.addEventListener("resize", moveRealmCard)
 }
 
 function configureInventoryControls() {
@@ -2019,7 +2155,6 @@ function restoreGameData(savedGameData) {
         item.sellPrice ||= definition.sellPrice
     })
     gameData.playerHp = Math.min(gameData.playerHp, getAttributes().maxHealth)
-    if (!realmPaths.some(path => path.name === gameData.activePath)) gameData.activePath = "Mortal Meridian"
 }
 
 async function saveGameData() {
@@ -2045,17 +2180,24 @@ async function loadGameData() {
         let parsedGameData
         if (typeof savedGameData === "string" && savedGameData.trimStart().startsWith("{")) {
             parsedGameData = JSON.parse(savedGameData)
+        } else if (isRecord(savedGameData)) {
+            parsedGameData = savedGameData
         } else {
             parsedGameData = decodeSaveCode(savedGameData)
         }
-        validateGameSave(parsedGameData)
-        restoreGameData(parsedGameData)
+        const normalized = normalizeGameSave(parsedGameData)
+        validateGameSave(normalized.data)
+        restoreGameData(normalized.data)
+        if (normalized.repaired) {
+            showToast("Recovered an older save and recalculated its unlock requirements.")
+        }
         if (typeof savedGameData === "string" && savedGameData.trimStart().startsWith("{")) {
             await writeSavedGameData(serializeGameData())
         }
         setSaveStatus("Save loaded from this browser.")
     } catch (error) {
         saveBlocked = true
+        if (freshGameData) gameData = JSON.parse(JSON.stringify(freshGameData))
         assignMethods()
         reportSaveError("load the saved game; import a valid save or reset the game to continue saving", error)
     }
@@ -2074,8 +2216,6 @@ function updateUI() {
     hideEntities()
     gameData.playerHp = Math.min(gameData.playerHp, getAttributes().maxHealth)
     updateText()
-    const pathState = `${gameData.realmIndex}:${gameData.stage}:${getAttributes().strength}:${gameData.activePath}`
-    if (pathState !== lastRenderedPathState) renderRealmPaths()
     const strength = getAttributes().strength
     if (strength !== lastRenderedHuntStrength) {
         lastRenderedHuntStrength = strength
@@ -2088,13 +2228,7 @@ function updateUI() {
 
 function updateYearlyChronicle() {
     const currentYear = daysToYears(gameData.days)
-    let addedEntry = false
-    while (gameData.lastLoggedYear < currentYear) {
-        gameData.lastLoggedYear += 1
-        addStoryEntry(`You continue your cultivation journey in ${cultivationRealms[gameData.realmIndex].name}.`, false)
-        addedEntry = true
-    }
-    if (addedEntry) renderLogs()
+    gameData.lastLoggedYear = Math.max(gameData.lastLoggedYear, currentYear)
 }
 
 function update() {
@@ -2130,6 +2264,7 @@ async function importGameData() {
     const previousSaveBlocked = saveBlocked
     try {
         const importedGameData = decodeSaveCode(document.getElementById("saveCode").value)
+        validateGameSave(importedGameData)
         saveBlocked = true
         await writeSavedGameData(importedGameData)
         setSaveStatus("Save code imported. Reloading…")
@@ -2170,16 +2305,8 @@ async function toggleFullscreen() {
                 throw new Error("Fullscreen is unavailable in this browser; the layout will still fit the screen.")
             }
             await document.documentElement.requestFullscreen()
-            if (screen.orientation?.lock) {
-                try {
-                    await screen.orientation.lock("landscape")
-                } catch {
-                    setSaveStatus("Fullscreen enabled. The cultivation view is fitted to your screen.")
-                }
-            }
         } else {
             await document.exitFullscreen()
-            screen.orientation?.unlock?.()
         }
         document.querySelector("[onclick='toggleFullscreen()']").textContent =
             document.fullscreenElement ? "Exit fullscreen" : "Enter fullscreen / fit screen"
@@ -2248,13 +2375,34 @@ gameData.requirements = {
     "Productivity": new TaskRequirement([getTaskElement("Productivity")], [{task: "Concentration", requirement: 5}]),
     "Bargaining": new TaskRequirement([getTaskElement("Bargaining")], [{task: "Concentration", requirement: 20}]),
     "Meditation": new TaskRequirement([getTaskElement("Meditation")], [{task: "Concentration", requirement: 30}, {task: "Productivity", requirement: 20}]),
+    "Mortal Meridian": new CultivationRequirement([getTaskElement("Mortal Meridian")], [{realm: 0, stage: 1}]),
+    "Foundation Meridian": new CultivationRequirement([getTaskElement("Foundation Meridian")], [{realm: 1, stage: 1}]),
+    "Core Meridian": new CultivationRequirement([getTaskElement("Core Meridian")], [{realm: 2, stage: 1}]),
+    "Nascent Soul Meridian": new CultivationRequirement([getTaskElement("Nascent Soul Meridian")], [{realm: 3, stage: 1}]),
+    "Severed Meridian": new CultivationRequirement([getTaskElement("Severed Meridian")], [{realm: 4, stage: 1}]),
+    "Dao Meridian": new CultivationRequirement([getTaskElement("Dao Meridian")], [{realm: 5, stage: 1}]),
+    "Immortal Meridian": new CultivationRequirement([getTaskElement("Immortal Meridian")], [{realm: 6, stage: 1}]),
 
     //Combat
     "Strength": new TaskRequirement([getTaskElement("Strength")], []),
     "Battle tactics": new TaskRequirement([getTaskElement("Battle tactics")], [{task: "Concentration", requirement: 20}]),
     "Muscle memory": new TaskRequirement([getTaskElement("Muscle memory")], [{task: "Concentration", requirement: 30}, {task: "Strength", requirement: 30}]),
+    "Iron Body Path": new CultivationRequirement([getTaskElement("Iron Body Path")], [{realm: 0, stage: 6}]),
+    "Jade Body Path": new CultivationRequirement([getTaskElement("Jade Body Path")], [{realm: 1, stage: 6}]),
+    "Golden Body Path": new CultivationRequirement([getTaskElement("Golden Body Path")], [{realm: 2, stage: 6}]),
+    "Soul Tempering Path": new CultivationRequirement([getTaskElement("Soul Tempering Path")], [{realm: 3, stage: 6}]),
+    "Spirit Severing Body Path": new CultivationRequirement([getTaskElement("Spirit Severing Body Path")], [{realm: 4, stage: 6}]),
+    "Dao Body Path": new CultivationRequirement([getTaskElement("Dao Body Path")], [{realm: 5, stage: 6}]),
+    "Immortal Body Path": new CultivationRequirement([getTaskElement("Immortal Body Path")], [{realm: 6, stage: 6}]),
 
     //Magic
+    "Qi Gathering Path": new CultivationRequirement([getTaskElement("Qi Gathering Path")], [{realm: 0, stage: 3}]),
+    "Foundation Qi Path": new CultivationRequirement([getTaskElement("Foundation Qi Path")], [{realm: 1, stage: 3}]),
+    "Golden Core Circulation": new CultivationRequirement([getTaskElement("Golden Core Circulation")], [{realm: 2, stage: 3}]),
+    "Nascent Soul Nourishment": new CultivationRequirement([getTaskElement("Nascent Soul Nourishment")], [{realm: 3, stage: 3}]),
+    "Spirit Qi Severing": new CultivationRequirement([getTaskElement("Spirit Qi Severing")], [{realm: 4, stage: 3}]),
+    "Dao Breath Path": new CultivationRequirement([getTaskElement("Dao Breath Path")], [{realm: 5, stage: 3}]),
+    "Immortal Breath Path": new CultivationRequirement([getTaskElement("Immortal Breath Path")], [{realm: 6, stage: 3}]),
     "Mana control": new TaskRequirement([getTaskElement("Mana control")], [{task: "Concentration", requirement: 200}, {task: "Meditation", requirement: 200}]),
     "Immortality": new TaskRequirement([getTaskElement("Immortality")], [{task: "Apprentice mage", requirement: 10}]),
     "Time warping": new TaskRequirement([getTaskElement("Time warping")], [{task: "Mage", requirement: 10}]),
@@ -2294,19 +2442,20 @@ for (key in gameData.requirements) {
     var requirement = gameData.requirements[key]
     tempData["requirements"][key] = requirement
 }
+freshGameData = JSON.parse(JSON.stringify(gameData))
 
 async function initializeGame() {
     await loadGameData()
     setCustomEffects()
     addMultipliers()
     configureSettingsAutomation()
+    configureResponsiveLayout()
     configureInventoryControls()
     configureResponsiveSwitches()
     initializeMarket()
     setTab(jobTabButton, "jobs")
     renderHunting()
     renderInventory()
-    renderRealmPaths()
     renderMarketItems()
     renderLogs()
     update()

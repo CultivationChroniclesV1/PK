@@ -70,7 +70,8 @@ class Skill extends Task {
 
     getEffectDescription() {
         var description = this.baseData.description
-        var text = "x" + String(this.getEffect().toFixed(2)) + " " + description
+        const qiBonus = this.baseData.qiBonus ? ` · +${Math.round(this.baseData.qiBonus * 100)}% qi when selected` : ""
+        var text = "x" + String(this.getEffect().toFixed(2)) + " " + description + qiBonus
         return text
     }
 }
@@ -162,5 +163,17 @@ class EvilRequirement extends Requirement {
 
     getCondition(requirement) {
         return gameData.evil >= requirement.requirement
+    }
+}
+
+class CultivationRequirement extends Requirement {
+    constructor(elements, requirements) {
+        super(elements, requirements)
+        this.type = "cultivation"
+    }
+
+    getCondition(requirement) {
+        return gameData.realmIndex > requirement.realm
+            || (gameData.realmIndex === requirement.realm && gameData.stage >= requirement.stage)
     }
 }
