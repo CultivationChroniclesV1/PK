@@ -15,6 +15,18 @@ var gameData = {
     currentSkill: null,
     currentProperty: null,
     currentMisc: null,
+    qi: 0,
+    totalQi: 0,
+    stage: 1,
+    realmIndex: 0,
+    lifespanBonus: 0,
+    lifespanPenalty: 0,
+    inventory: [],
+    storyLog: [],
+    battleLog: [],
+    lastLoggedYear: 14,
+    huntCount: 0,
+    pathUpgrades: {},
 }
 
 var tempData = {}
@@ -37,6 +49,7 @@ const saveFormatVersion = 1
 
 let saveDatabasePromise
 let saveBlocked = false
+let lastUiUpdate = 0
 
 const permanentUnlocks = ["Scheduling", "Shop", "Automation", "Quick task display"]
 
@@ -66,24 +79,24 @@ const jobBaseData = {
 }
 
 const skillBaseData = {
-    "Concentration": {name: "Concentration", maxXp: 100, effect: 0.01, description: "Skill xp"},
-    "Productivity": {name: "Productivity", maxXp: 100, effect: 0.01, description: "Job xp"},
+    "Concentration": {name: "Concentration", maxXp: 100, effect: 0.01, description: "Dao art practice"},
+    "Productivity": {name: "Productivity", maxXp: 100, effect: 0.01, description: "Path practice"},
     "Bargaining": {name: "Bargaining", maxXp: 100, effect: -0.01, description: "Expenses"},
-    "Meditation": {name: "Meditation", maxXp: 100, effect: 0.01, description: "Happiness"},
+    "Meditation": {name: "Meditation", maxXp: 100, effect: 0.01, description: "Qi practice"},
 
     "Strength": {name: "Strength", maxXp: 100, effect: 0.01, description: "Military pay"},
-    "Battle tactics": {name: "Battle tactics", maxXp: 100, effect: 0.01, description: "Military xp"},
-    "Muscle memory": {name: "Muscle memory", maxXp: 100, effect: 0.01, description: "Strength xp"},
+    "Battle tactics": {name: "Battle tactics", maxXp: 100, effect: 0.01, description: "Military practice"},
+    "Muscle memory": {name: "Muscle memory", maxXp: 100, effect: 0.01, description: "Body practice"},
 
     "Mana control": {name: "Mana control", maxXp: 100, effect: 0.01, description: "T.A.A. xp"},
     "Immortality": {name: "Immortality", maxXp: 100, effect: 0.01, description: "Longer lifespan"},
     "Time warping": {name: "Time warping", maxXp: 100, effect: 0.01, description: "Gamespeed"},
     "Super immortality": {name: "Super immortality", maxXp: 100, effect: 0.01, description: "Longer lifespan"},
 
-    "Dark influence": {name: "Dark influence", maxXp: 100, effect: 0.01, description: "All xp"},
+    "Dark influence": {name: "Dark influence", maxXp: 100, effect: 0.01, description: "All practice"},
     "Evil control": {name: "Evil control", maxXp: 100, effect: 0.01, description: "Evil gain"},
     "Intimidation": {name: "Intimidation", maxXp: 100, effect: -0.01, description: "Expenses"},
-    "Demon training": {name: "Demon training", maxXp: 100, effect: 0.01, description: "All xp"},
+    "Demon training": {name: "Demon training", maxXp: 100, effect: 0.01, description: "All practice"},
     "Blood meditation": {name: "Blood meditation", maxXp: 100, effect: 0.01, description: "Evil gain"},
     "Demon's wealth": {name: "Demon's wealth", maxXp: 100, effect: 0.002, description: "Job pay"},
 
@@ -99,14 +112,14 @@ const itemBaseData = {
     "Small palace": {name: "Small palace", expense: 300000, effect: 25},
     "Grand palace": {name: "Grand palace", expense: 5000000, effect: 60},
 
-    "Book": {name: "Book", expense: 10, effect: 1.5, description: "Skill xp"},
-    "Dumbbells": {name: "Dumbbells", expense: 50, effect: 1.5, description: "Strength xp"},
-    "Personal squire": {name: "Personal squire", expense: 200, effect: 2, description: "Job xp"},
-    "Steel longsword": {name: "Steel longsword", expense: 1000, effect: 2, description: "Military xp"},
-    "Butler": {name: "Butler", expense: 7500, effect: 1.5, description: "Happiness"},
-    "Sapphire charm": {name: "Sapphire charm", expense: 50000, effect: 3, description: "Magic xp"},
-    "Study desk": {name: "Study desk", expense: 1000000, effect: 2, description: "Skill xp"},
-    "Library": {name: "Library", expense: 10000000, effect: 1.5, description: "Skill xp"},
+    "Book": {name: "Book", expense: 10, effect: 1.5, description: "Dao art practice"},
+    "Dumbbells": {name: "Dumbbells", expense: 50, effect: 1.5, description: "Body practice"},
+    "Personal squire": {name: "Personal squire", expense: 200, effect: 2, description: "Path practice"},
+    "Steel longsword": {name: "Steel longsword", expense: 1000, effect: 2, description: "Military practice"},
+    "Butler": {name: "Butler", expense: 7500, effect: 1.5, description: "Cultivation focus"},
+    "Sapphire charm": {name: "Sapphire charm", expense: 50000, effect: 3, description: "Qi arts practice"},
+    "Study desk": {name: "Study desk", expense: 1000000, effect: 2, description: "Dao art practice"},
+    "Library": {name: "Library", expense: 10000000, effect: 1.5, description: "Dao art practice"},
 }
 
 const jobCategories = {
@@ -205,6 +218,12 @@ const cultivationRealms = [
     {name: "Immortal Ascendant", threshold: 240},
 ]
 
+const pathUpgrades = [
+    {name: "Spirit-Gathering Meridian", description: "Refine qi more efficiently through a clearer meridian.", qiRequired: 0, price: 120, qiBonus: 0.10, stoneBonus: 0.05},
+    {name: "Sect Trade Route", description: "Open a reliable route for spirit-stone earnings.", qiRequired: 500, price: 600, qiBonus: 0.05, stoneBonus: 0.20},
+    {name: "Twin Dao Foundation", description: "Balance worldly work with inner cultivation.", qiRequired: 2500, price: 2400, qiBonus: 0.20, stoneBonus: 0.20},
+]
+
 const headerRowColors = {
     "Common work": "#55a630",
     "Military": "#e63946",
@@ -225,9 +244,9 @@ const tooltips = {
     "Blacksmith": "Smelt ores and carefully forge weapons for the military. A respectable and OK paying commoner job.",
     "Merchant": "Travel from town to town, bartering fine goods. The job pays decently well and is a lot less manually-intensive.",
 
-    "Squire": "Carry around your knight's shield and sword along the battlefield. Very meager pay but the work experience is quite valuable.",
+    "Squire": "Carry around your knight's shield and sword along the battlefield. The pay is meagre, but the training is valuable.",
     "Footman": "Put down your life to battle with enemy soldiers. A courageous, respectable job but you are still worthless in the grand scheme of things.",
-    "Veteran footman": "More experienced and useful than the average footman, take out the enemy forces in battle with your might. The pay is not that bad.",
+    "Veteran footman": "More skilled and useful than the average footman, take out enemy forces in battle with your might. The pay is not that bad.",
     "Knight": "Slash and pierce through enemy soldiers with ease, while covered in steel from head to toe. A decently paying and very respectable job.",
     "Veteran knight": "Utilising your unmatched combat ability, slaugher enemies effortlessly. Most footmen in the military would never be able to acquire such a well paying job like this.",
     "Elite knight": "Obliterate squadrons of enemy soldiers in one go with extraordinary proficiency, while equipped with the finest gear. Such a feared unit on the battlefield is paid extremely well.",
@@ -242,12 +261,12 @@ const tooltips = {
     "Chairman": "Spend your days administrating The Arcane Association and investigate the concepts of true immortality. The chairman receives ludicrous amounts of pay daily.",
 
     "Concentration": "Improve your learning speed through practising intense concentration activities.",
-    "Productivity": "Learn to procrastinate less at work and receive more job experience per day.",
+    "Productivity": "Learn to procrastinate less at work and gain more practice each day.",
     "Bargaining": "Study the tricks of the trade and persuasive skills to lower any type of expense.",
-    "Meditation": "Fill your mind with peace and tranquility to tap into greater happiness from within.",
+    "Meditation": "Quiet the mind and refine qi more efficiently through focused practice.",
 
     "Strength": "Condition your body and strength through harsh training. Stronger individuals are paid more in the military.",
-    "Battle tactics": "Create and revise battle strategies, improving experience gained in the military.",
+    "Battle tactics": "Create and revise battle strategies, improving military training.",
     "Muscle memory": "Strengthen your neurons through habit and repetition, improving strength gains throughout the body.",
 
     "Mana control": "Strengthen your mana channels throughout your body, aiding you in becoming a more powerful magical user.",
@@ -274,7 +293,7 @@ const tooltips = {
     "Book": "A place to write down all your thoughts and discoveries, allowing you to learn a lot more quickly.",
     "Dumbbells": "Heavy tools used in strenuous exercise to toughen up and accumulate strength even faster than before. ",
     "Personal squire": "Assists you in completing day to day activities, giving you more time to be productive at work.",
-    "Steel longsword": "A fine blade used to slay enemies even quicker in combat and therefore gain more experience.",
+    "Steel longsword": "A fine blade used to slay enemies more quickly and sharpen combat practice.",
     "Butler": "Keeps your household clean at all times and also prepares three delicious meals per day, leaving you in a happier, stress-free mood.",
     "Sapphire charm": "Embedded with a rare sapphire, this charm activates more mana channels within your body, providing a much easier time learning magic.",
     "Study desk": "A dedicated area which provides many fine stationary and equipment designed for furthering your progress in research.",
@@ -300,24 +319,43 @@ function getCultivationTooltip(name, categoryType) {
     if (categoryType == skillCategories) {
         return "Practice this Dao art to deepen your insight and strengthen your cultivation."
     }
-    return "Follow this cultivation path to gain experience, spirit stones, and standing in the sect."
+    return "Follow this cultivation path to gain practice, spirit stones, and standing in the sect."
 }
 
 function getCultivationProfile() {
-    const skills = Object.values(gameData.taskData).filter(task => task instanceof Skill)
-    const qi = skills.reduce((total, skill) => total + skill.level, 0)
-    const currentRealmIndex = cultivationRealms.reduce((index, realm, candidateIndex) => {
-        return qi >= realm.threshold ? candidateIndex : index
-    }, 0)
-    const realm = cultivationRealms[currentRealmIndex]
-    const nextRealm = cultivationRealms[currentRealmIndex + 1]
     const daoInsight = (gameData.taskData["Meditation"]?.level || 0)
         + (gameData.taskData["Concentration"]?.level || 0)
-    const progress = nextRealm
-        ? Math.min(100, ((qi - realm.threshold) / (nextRealm.threshold - realm.threshold)) * 100)
-        : 100
+    const realm = cultivationRealms[gameData.realmIndex] || cultivationRealms[cultivationRealms.length - 1]
+    const requiredQi = getStageQiRequirement()
+    const progress = gameData.stage >= 12 ? 100 : Math.min(100, (gameData.qi / requiredQi) * 100)
 
-    return {qi, daoInsight, realm, progress}
+    return {qi: gameData.qi, daoInsight, realm, progress, requiredQi}
+}
+
+function getStageQiRequirement() {
+    return 300 + 150 * gameData.stage + gameData.realmIndex * 400
+}
+
+function getQiPerDay() {
+    const meditation = gameData.taskData["Meditation"]?.level || 0
+    const currentArtLevel = gameData.currentSkill?.level || 0
+    const pathBonus = pathUpgrades
+        .filter(upgrade => gameData.pathUpgrades[upgrade.name])
+        .reduce((bonus, upgrade) => bonus + upgrade.qiBonus, 0)
+    return (2 + meditation * 0.05 + currentArtLevel * 0.01) * (1 + pathBonus)
+}
+
+function gainCultivationQi() {
+    if (gameData.stage >= 12) return
+    const qiGained = getQiPerDay() * applySpeed(1)
+    gameData.qi += qiGained
+    gameData.totalQi += qiGained
+    if (gameData.qi >= getStageQiRequirement()) {
+        gameData.qi -= getStageQiRequirement()
+        gameData.stage += 1
+        addStoryEntry(`Your Dao arts gather enough qi to advance to stage ${gameData.stage} of ${cultivationRealms[gameData.realmIndex].name}.`)
+        renderHunting()
+    }
 }
 
 function getBaseLog(x, y) {
@@ -342,7 +380,7 @@ function addMultipliers() {
         if (task instanceof Job) task.incomeMultipliers = []
 
         task.xpMultipliers.push(task.getMaxLevelMultiplier.bind(task))
-        task.xpMultipliers.push(getHappiness)
+        task.xpMultipliers.push(getCultivationFocus)
         task.xpMultipliers.push(getBindedTaskEffect("Dark influence"))
         task.xpMultipliers.push(getBindedTaskEffect("Demon training"))
 
@@ -410,11 +448,16 @@ function setCustomEffects() {
     }
 }
 
-function getHappiness() {
+function getCultivationFocus() {
     var meditationEffect = getBindedTaskEffect("Meditation")
     var butlerEffect = getBindedItemEffect("Butler")
-    var happiness = meditationEffect() * butlerEffect() * gameData.currentProperty.getEffect()
-    return happiness
+    return meditationEffect() * butlerEffect() * gameData.currentProperty.getEffect()
+}
+
+function getPathStoneMultiplier() {
+    return 1 + pathUpgrades
+        .filter(upgrade => gameData.pathUpgrades[upgrade.name])
+        .reduce((bonus, upgrade) => bonus + upgrade.stoneBonus, 0)
 }
 
 function getEvil() {
@@ -432,8 +475,7 @@ function applyMultipliers(value, multipliers) {
 }
 
 function applySpeed(value) {
-    finalValue = value * getGameSpeed() / updateSpeed
-    return finalValue
+    return value * getGameSpeed() / updateSpeed
 }
 
 function getEvilGain() {
@@ -468,6 +510,9 @@ function getExpense() {
 }
 
 function goBankrupt() {
+    if (gameData.currentProperty.name !== "Homeless" || gameData.currentMisc.length) {
+        addStoryEntry("Unable to meet daily upkeep, you lost your residence and treasures.")
+    }
     gameData.coins = 0
     gameData.currentProperty = gameData.itemData["Homeless"]
     gameData.currentMisc = []
@@ -481,11 +526,97 @@ function setTab(element, selectedTab) {
     })
     document.getElementById(selectedTab).style.display = "block"
 
+    const activeButton = document.querySelector(`.tabButton[onclick*="'${selectedTab}'"]`)
     var tabButtons = document.getElementsByClassName("tabButton")
     for (tabButton of tabButtons) {
         tabButton.classList.remove("w3-blue-gray")
     }
-    element.classList.add("w3-blue-gray")
+    document.getElementById("inventoryButton").classList.remove("w3-blue-gray")
+    if (activeButton) activeButton.classList.add("w3-blue-gray")
+}
+
+function addStoryEntry(message, shouldRender = true) {
+    gameData.storyLog.unshift({year: daysToYears(gameData.days), message})
+    gameData.storyLog.length = Math.min(gameData.storyLog.length, 100)
+    if (shouldRender) renderLogs()
+}
+
+function addBattleEntry(result) {
+    gameData.battleLog.unshift(result)
+    gameData.battleLog.length = Math.min(gameData.battleLog.length, 100)
+    renderLogs()
+}
+
+function showLog(type) {
+    const storyPanel = document.getElementById("storyLogPanel")
+    const battlePanel = document.getElementById("battleLogPanel")
+    const isStory = type === "story"
+    storyPanel.classList.toggle("hidden", !isStory)
+    battlePanel.classList.toggle("hidden", isStory)
+    document.querySelectorAll(".log-tab-button").forEach((button, index) => {
+        button.classList.toggle("selected", index === (isStory ? 0 : 1))
+    })
+}
+
+function openPanel(panelName) {
+    if (panelName === "stats") {
+        document.getElementById("statsDialog").showModal()
+        return
+    }
+    const buttons = Array.from(document.querySelectorAll(".tabButton"))
+    const buttonByPanel = {
+        inventory: document.getElementById("inventoryButton"),
+    }
+    setTab(buttonByPanel[panelName] || buttons[0], panelName)
+}
+
+function buyPathUpgrade(name) {
+    const upgrade = pathUpgrades.find(candidate => candidate.name === name)
+    if (!upgrade || gameData.pathUpgrades[name] || gameData.totalQi < upgrade.qiRequired || gameData.coins < upgrade.price) return
+    gameData.coins -= upgrade.price
+    gameData.pathUpgrades[name] = true
+    addStoryEntry(`Unlocked the ${upgrade.name} path for ${upgrade.price} spirit stones. Its qi requirement was met without spending qi.`)
+    updateUI()
+    renderPathUpgrades()
+}
+
+function renderPathUpgrades() {
+    const list = document.getElementById("pathUpgradeList")
+    list.replaceChildren()
+    pathUpgrades.forEach(upgrade => {
+        const card = document.createElement("article")
+        card.className = "inventory-card"
+        const title = document.createElement("div")
+        title.className = "inventory-card-title"
+        title.textContent = upgrade.name
+        const description = document.createElement("p")
+        description.textContent = `${upgrade.description} +${Math.round(upgrade.qiBonus * 100)}% qi, +${Math.round(upgrade.stoneBonus * 100)}% spirit stones. Requires ${format(upgrade.qiRequired)} qi gathered this life.`
+        const button = document.createElement("button")
+        button.className = "w3-button"
+        button.dataset.pathUpgrade = upgrade.name
+        button.dataset.price = upgrade.price
+        button.dataset.qiRequired = upgrade.qiRequired
+        button.textContent = gameData.pathUpgrades[upgrade.name] ? "Unlocked" : `Unlock · ${upgrade.price} spirit stones`
+        button.disabled = Boolean(gameData.pathUpgrades[upgrade.name])
+            || gameData.totalQi < upgrade.qiRequired
+            || gameData.coins < upgrade.price
+        button.onclick = () => buyPathUpgrade(upgrade.name)
+        card.append(title, description, button)
+        list.appendChild(card)
+    })
+}
+
+function updateMarketButtonStates() {
+    document.querySelectorAll("[data-path-upgrade]").forEach(button => {
+        const name = button.dataset.pathUpgrade
+        const isUnlocked = Boolean(gameData.pathUpgrades[name])
+        button.disabled = isUnlocked || gameData.totalQi < Number(button.dataset.qiRequired)
+            || gameData.coins < Number(button.dataset.price)
+        button.textContent = isUnlocked ? "Unlocked" : `Unlock · ${button.dataset.price} spirit stones`
+    })
+    document.querySelectorAll("[data-hunt-price]").forEach(button => {
+        button.disabled = gameData.coins < Number(button.dataset.huntPrice)
+    })
 }
 
 function setPause() {
@@ -499,11 +630,13 @@ function setTimeWarping() {
 function setTask(taskName) {
     var task = gameData.taskData[taskName]
     task instanceof Job ? gameData.currentJob = task : gameData.currentSkill = task
+    addStoryEntry(`You began ${task instanceof Job ? "working as" : "practising"} ${getCultivationName(taskName)}.`)
 }
 
 function setProperty(propertyName) {
     var property = gameData.itemData[propertyName]
     gameData.currentProperty = property
+    addStoryEntry(`You equipped ${getCultivationName(propertyName)}.`)
 }
 
 function setMisc(miscName) {
@@ -517,6 +650,235 @@ function setMisc(miscName) {
     } else {
         gameData.currentMisc.push(misc)
     }
+    addStoryEntry(`${gameData.currentMisc.includes(misc) ? "Equipped" : "Unequipped"} ${getCultivationName(miscName)}.`)
+}
+
+function getAttributes() {
+    const equipped = gameData.inventory.filter(item => item.equipped)
+    const itemStat = key => equipped.reduce((total, item) => total + (item.stats?.[key] || 0), 0)
+    const strength = 10 + (gameData.taskData["Strength"]?.level || 0) + itemStat("strength")
+    const vitality = 10 + (gameData.taskData["Meditation"]?.level || 0) + itemStat("vitality")
+    const dodge = Math.min(0.55, 0.02 + (gameData.taskData["Battle tactics"]?.level || 0) * 0.001 + itemStat("dodge"))
+    const maxHealth = Math.round(100 + vitality * 20)
+    return {strength, vitality, dodge, maxHealth}
+}
+
+function huntEnemy(enemyName) {
+    const enemy = huntEnemyData.find(candidate => candidate.name === enemyName)
+    if (!enemy || !isEnemyUnlocked(enemy)) return
+
+    const stats = getAttributes()
+    let enemyHealth = enemy.hp * (1 + gameData.realmIndex * 0.25)
+    let playerHealth = stats.maxHealth
+    const playerDamage = Math.max(1, stats.strength * 4)
+    while (enemyHealth > 0 && playerHealth > 0) {
+        enemyHealth -= playerDamage
+        if (enemyHealth > 0 && Math.random() >= stats.dodge) playerHealth -= enemy.damage
+    }
+
+    gameData.huntCount += 1
+    if (enemyHealth <= 0) {
+        const stones = Math.round(enemy.stones * (1 + gameData.realmIndex * 0.2))
+        gameData.coins += stones
+        const droppedItem = enemy.drops
+            .map(name => huntItemData[name])
+            .find(item => Math.random() < item.dropChance)
+        const reward = droppedItem ? addInventoryItem(droppedItem) : null
+        addBattleEntry({
+            result: "victory",
+            year: daysToYears(gameData.days),
+            enemy: enemy.name,
+            message: `Victory against ${enemy.name}. Gained ${format(stones)} spirit stones${reward ? ` and found ${reward.name} (${formatItemStats(reward.stats)}).` : "."}`,
+            item: reward?.name || null,
+        })
+        if (reward) renderInventory()
+        addStoryEntry(`You returned from the hunt after defeating ${enemy.name}${reward ? ` and discovering ${reward.name}` : ""}.`)
+    } else {
+        addBattleEntry({
+            result: "defeat",
+            year: daysToYears(gameData.days),
+            enemy: enemy.name,
+            message: `Defeat against ${enemy.name}. You recovered safely; no lifespan was lost.`,
+            item: null,
+        })
+        addStoryEntry(`Your hunt for ${enemy.name} went poorly, but you recovered without lasting harm.`)
+    }
+    updateUI()
+}
+
+function isEnemyUnlocked(enemy) {
+    return gameData.realmIndex > enemy.realm
+        || (gameData.realmIndex === enemy.realm && gameData.stage >= enemy.stage)
+}
+
+function addInventoryItem(itemDefinition) {
+    const item = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        name: itemDefinition.name,
+        description: itemDefinition.description,
+        stats: itemDefinition.stats,
+        equipped: false,
+    }
+    gameData.inventory.push(item)
+    return item
+}
+
+function buyHuntItem(itemName) {
+    const item = huntItemData[itemName]
+    if (!item || gameData.coins < item.price) return
+    gameData.coins -= item.price
+    const bought = addInventoryItem(item)
+    addStoryEntry(`Purchased ${bought.name} from the Spirit Market for ${item.price} spirit stones.`)
+    renderInventory()
+    updateUI()
+}
+
+function toggleEquipItem(itemId) {
+    const item = gameData.inventory.find(candidate => candidate.id === itemId)
+    if (!item) return
+    item.equipped = !item.equipped
+    addStoryEntry(`${item.equipped ? "Equipped" : "Unequipped"} ${item.name}.`)
+    renderInventory()
+    updateUI()
+}
+
+function showHuntReward(itemNames, enemyName) {
+    const dialog = document.getElementById("rewardDialog")
+    document.getElementById("rewardTitle").textContent = `${enemyName} rewards`
+    const details = document.getElementById("rewardDetails")
+    details.replaceChildren()
+    itemNames.forEach(name => {
+        const item = huntItemData[name]
+        const description = document.createElement("p")
+        description.textContent = `${item.name}: ${item.description} ${formatItemStats(item.stats)}`
+        details.appendChild(description)
+    })
+    dialog.showModal()
+}
+
+function formatItemStats(stats) {
+    return Object.entries(stats).map(([name, value]) => {
+        if (name === "dodge") return `${name}: +${Math.round(value * 100)}%`
+        return `${name}: +${value}`
+    }).join(", ")
+}
+
+function renderHunting() {
+    const huntList = document.getElementById("huntList")
+    huntList.replaceChildren()
+    huntEnemyData.filter(isEnemyUnlocked).forEach(enemy => {
+        const card = document.createElement("article")
+        card.className = "hunt-card"
+        const title = document.createElement("div")
+        title.className = "hunt-card-title"
+        const icon = document.createElement("span")
+        icon.className = "hunt-icon"
+        icon.setAttribute("aria-hidden", "true")
+        icon.textContent = enemy.icon
+        const enemyName = document.createElement("span")
+        enemyName.textContent = enemy.name
+        title.append(icon, enemyName)
+        const details = document.createElement("p")
+        details.textContent = `HP ${Math.round(enemy.hp * (1 + gameData.realmIndex * 0.25))} · Stage ${enemy.stage}+`
+        const drops = document.createElement("p")
+        drops.textContent = `Possible drop: ${enemy.drops.join(", ")}`
+        const actions = document.createElement("div")
+        actions.className = "hunt-actions"
+        const huntButton = document.createElement("button")
+        huntButton.className = "w3-button"
+        huntButton.textContent = "Hunt"
+        huntButton.onclick = () => huntEnemy(enemy.name)
+        const rewardButton = document.createElement("button")
+        rewardButton.className = "w3-button"
+        rewardButton.textContent = "Drop details"
+        rewardButton.onclick = () => showHuntReward(enemy.drops, enemy.name)
+        actions.append(huntButton, rewardButton)
+        card.append(title, details, drops, actions)
+        huntList.appendChild(card)
+    })
+}
+
+function renderInventory() {
+    const inventoryList = document.getElementById("inventoryList")
+    const marketList = document.getElementById("huntMarket")
+    inventoryList.replaceChildren()
+    marketList.replaceChildren()
+
+    gameData.inventory.forEach(item => {
+        const card = document.createElement("article")
+        card.className = "inventory-card"
+        const title = document.createElement("div")
+        title.className = "inventory-card-title"
+        title.textContent = item.name
+        const description = document.createElement("p")
+        description.textContent = `${item.description} ${formatItemStats(item.stats)}`
+        const button = document.createElement("button")
+        button.className = "w3-button"
+        button.textContent = item.equipped ? "Unequip" : "Equip"
+        button.onclick = () => toggleEquipItem(item.id)
+        card.append(title, description, button)
+        inventoryList.appendChild(card)
+    })
+
+    Object.values(huntItemData).forEach(item => {
+        const card = document.createElement("article")
+        card.className = "inventory-card"
+        const title = document.createElement("div")
+        title.className = "inventory-card-title"
+        title.textContent = item.name
+        const description = document.createElement("p")
+        description.textContent = `${item.description} ${formatItemStats(item.stats)}`
+        const button = document.createElement("button")
+        button.className = "w3-button"
+        button.textContent = `Buy · ${item.price} spirit stones`
+        button.dataset.huntPrice = item.price
+        button.disabled = gameData.coins < item.price
+        button.onclick = () => buyHuntItem(item.name)
+        card.append(title, description, button)
+        marketList.appendChild(card)
+    })
+}
+
+function renderLogs() {
+    const storyLog = document.getElementById("storyLog")
+    const battleLog = document.getElementById("battleLog")
+    storyLog.replaceChildren()
+    battleLog.replaceChildren()
+    gameData.storyLog.forEach(entry => {
+        const row = document.createElement("div")
+        row.className = "log-entry"
+        row.textContent = `Year ${entry.year}: ${entry.message}`
+        storyLog.appendChild(row)
+    })
+    gameData.battleLog.forEach(entry => {
+        const row = document.createElement("div")
+        row.className = `log-entry battle-${entry.result}`
+        row.textContent = `Year ${entry.year}: ${entry.message}`
+        battleLog.appendChild(row)
+    })
+}
+
+function attemptBreakthrough() {
+    if (gameData.stage < 12) return
+    if (gameData.realmIndex >= cultivationRealms.length - 1) {
+        addStoryEntry("You have reached the highest recorded realm; the Dao ahead remains unknowable.")
+        return
+    }
+
+    if (Math.random() < 0.65) {
+        gameData.realmIndex += 1
+        gameData.stage = 1
+        gameData.qi = 0
+        gameData.lifespanBonus += 7
+        addStoryEntry(`Tribulation overcome. You broke through to ${cultivationRealms[gameData.realmIndex].name}, stage 1, and gained 7 years of lifespan.`)
+    } else {
+        gameData.stage = Math.max(1, gameData.stage - 3)
+        gameData.qi = 0
+        gameData.lifespanPenalty += 3
+        addStoryEntry(`Tribulation failed. Your cultivation fell to stage ${gameData.stage}, and your lifespan limit shortened by 3 years.`)
+    }
+    renderHunting()
+    updateUI()
 }
 
 function createData(data, baseData) {
@@ -738,7 +1100,7 @@ function updateText() {
     formatCoins(getIncome(), document.getElementById("incomeDisplay"))
     formatCoins(getExpense(), document.getElementById("expenseDisplay"))
 
-    document.getElementById("happinessDisplay").textContent = getHappiness().toFixed(1)
+    document.getElementById("focusDisplay").textContent = "x" + getCultivationFocus().toFixed(1)
 
     document.getElementById("evilDisplay").textContent = gameData.evil.toFixed(1)
     document.getElementById("evilGainDisplay").textContent = getEvilGain().toFixed(1)
@@ -748,9 +1110,24 @@ function updateText() {
 
     const cultivationProfile = getCultivationProfile()
     document.getElementById("realmName").textContent = cultivationProfile.realm.name
-    document.getElementById("qiDisplay").textContent = format(cultivationProfile.qi)
+    document.getElementById("qiDisplay").textContent = format(Number(cultivationProfile.qi.toFixed(1)))
     document.getElementById("daoDisplay").textContent = format(cultivationProfile.daoInsight)
+    document.getElementById("stageDisplay").textContent = gameData.stage
+    document.getElementById("qiRateDisplay").textContent = format(gameData.stage >= 12 ? 0 : getQiPerDay())
     document.getElementById("realmProgress").style.width = cultivationProfile.progress + "%"
+    const breakthroughButton = document.getElementById("breakthroughButton")
+    breakthroughButton.classList.toggle("hidden", gameData.stage < 12)
+    breakthroughButton.disabled = gameData.realmIndex >= cultivationRealms.length - 1
+    breakthroughButton.textContent = breakthroughButton.disabled ? "Highest realm reached" : "Attempt breakthrough"
+
+    const attributes = getAttributes()
+    document.getElementById("strengthDisplay").textContent = format(attributes.strength)
+    document.getElementById("vitalityDisplay").textContent = format(attributes.vitality)
+    document.getElementById("dodgeDisplay").textContent = Math.round(attributes.dodge * 100) + "%"
+    document.getElementById("statsStrength").textContent = format(attributes.strength)
+    document.getElementById("statsVitality").textContent = format(attributes.vitality)
+    document.getElementById("statsDodge").textContent = Math.round(attributes.dodge * 100) + "%"
+    document.getElementById("healthDisplay").textContent = `${format(attributes.maxHealth)} / ${format(attributes.maxHealth)}`
 }
 
 function setSignDisplay() {
@@ -788,13 +1165,17 @@ function hideEntities() {
 
 function createItemData(baseData) {
     for (var item of baseData) {
-        gameData.itemData[item.name] = "happiness" in item ? new Property(task) : new Misc(task)
+        gameData.itemData[item.name] = new Item(item)
         gameData.itemData[item.name].id = "item " + item.name
     }
 }
 
 function doCurrentTask(task) {
+    const previousLevel = task.level
     task.increaseXp()
+    if (task.level > previousLevel) {
+        addStoryEntry(`${getCultivationName(task.name)} advanced to stage ${task.level}.`)
+    }
     if (task instanceof Job) {
         increaseCoins()
     }
@@ -802,7 +1183,7 @@ function doCurrentTask(task) {
 
 function getIncome() {
     var income = 0
-    income += gameData.currentJob.getIncome()
+    income += gameData.currentJob.getIncome() * getPathStoneMultiplier()
     return income
 }
 
@@ -982,6 +1363,17 @@ function rebirthReset() {
     gameData.currentSkill = gameData.taskData["Concentration"]
     gameData.currentProperty = gameData.itemData["Homeless"]
     gameData.currentMisc = []
+    gameData.qi = 0
+    gameData.totalQi = 0
+    gameData.stage = 1
+    gameData.realmIndex = 0
+    gameData.lifespanBonus = 0
+    gameData.lifespanPenalty = 0
+    gameData.pathUpgrades = {}
+    gameData.storyLog = []
+    gameData.battleLog = []
+    gameData.lastLoggedYear = 14
+    addStoryEntry("A new life begins. Your realm, stage, and qi return to the beginning.")
 
     for (taskName in gameData.taskData) {
         var task = gameData.taskData[taskName]
@@ -1000,7 +1392,11 @@ function rebirthReset() {
 function getLifespan() {
     var immortality = gameData.taskData["Immortality"]
     var superImmortality = gameData.taskData["Super immortality"]
+    const ageBonus = gameData.inventory
+        .filter(item => item.equipped)
+        .reduce((bonus, item) => bonus + (item.stats?.maxAge || 0), 0)
     var lifespan = baseLifespan * immortality.getEffect() * superImmortality.getEffect()
+        + yearsToDays(ageBonus + gameData.lifespanBonus - gameData.lifespanPenalty)
     return lifespan
 }
 
@@ -1009,6 +1405,9 @@ function isAlive() {
     var deathText = document.getElementById("deathText")
     if (!condition) {
         gameData.days = getLifespan()
+        if (deathText.classList.contains("hidden")) {
+            addStoryEntry("Your mortal lifespan has ended. This life cannot progress further.")
+        }
         deathText.classList.remove("hidden")
     }
     else {
@@ -1198,6 +1597,42 @@ function validateGameSave(data) {
         if (typeof data[field] !== "boolean") {
             throw new Error(`The save has an invalid ${field} setting.`)
         }
+        for (const field of ["qi", "totalQi", "lifespanBonus", "lifespanPenalty", "huntCount"]) {
+            if (field in data && (!Number.isFinite(data[field]) || data[field] < 0)) {
+                throw new Error(`The save has an invalid ${field} value.`)
+            }
+        }
+        for (const [field, minimum, maximum] of [
+            ["stage", 1, 12],
+            ["realmIndex", 0, cultivationRealms.length - 1],
+        ]) {
+            if (field in data && (!Number.isInteger(data[field]) || data[field] < minimum || data[field] > maximum)) {
+                throw new Error(`The save has an invalid ${field} value.`)
+            }
+        }
+        const attributeNames = ["strength", "vitality", "dodge", "maxAge"]
+        if ("inventory" in data && (!Array.isArray(data.inventory) || data.inventory.some(item =>
+            !isRecord(item) || !Object.hasOwn(huntItemData, item.name)
+            || typeof item.id !== "string" || typeof item.equipped !== "boolean"
+            || !isRecord(item.stats) || typeof item.description !== "string"
+            || Object.entries(item.stats).some(([name, value]) => !attributeNames.includes(name) || !Number.isFinite(value))))) {
+            throw new Error("The save has invalid inventory data.")
+        }
+        if ("pathUpgrades" in data && (!isRecord(data.pathUpgrades) || Object.entries(data.pathUpgrades).some(([name, unlocked]) =>
+            !pathUpgrades.some(upgrade => upgrade.name === name) || typeof unlocked !== "boolean"))) {
+            throw new Error("The save has invalid Path data.")
+        }
+        for (const field of ["storyLog", "battleLog"]) {
+            if (field in data && (!Array.isArray(data[field]) || data[field].some(entry =>
+                !isRecord(entry) || !Number.isFinite(entry.year) || typeof entry.message !== "string"))) {
+                throw new Error(`The save has invalid ${field} entries.`)
+            }
+        }
+        if ("battleLog" in data && data.battleLog.some(entry =>
+            !["victory", "defeat"].includes(entry.result)
+            || !(entry.item === null || typeof entry.item === "string"))) {
+            throw new Error("The save has invalid battle results.")
+        }
     }
 
     for (const [name, task] of Object.entries(data.taskData)) {
@@ -1293,11 +1728,13 @@ function reportSaveError(action, error) {
 }
 
 function restoreGameData(savedGameData) {
+    const needsYearMigration = !Number.isFinite(savedGameData.lastLoggedYear)
     replaceSaveDict(gameData, savedGameData)
     replaceSaveDict(gameData.requirements, savedGameData.requirements)
     replaceSaveDict(gameData.taskData, savedGameData.taskData)
     replaceSaveDict(gameData.itemData, savedGameData.itemData)
     gameData = savedGameData
+    if (needsYearMigration) gameData.lastLoggedYear = daysToYears(gameData.days)
     assignMethods()
 }
 
@@ -1352,16 +1789,33 @@ function updateUI() {
     updateQuickTaskDisplay("skill")
     hideEntities()
     updateText()
+    updateMarketButtonStates()
+}
+
+function updateYearlyChronicle() {
+    const currentYear = daysToYears(gameData.days)
+    let addedEntry = false
+    while (gameData.lastLoggedYear < currentYear) {
+        gameData.lastLoggedYear += 1
+        addStoryEntry(`You continue your cultivation journey in ${cultivationRealms[gameData.realmIndex].name}, stage ${gameData.stage}.`, false)
+        addedEntry = true
+    }
+    if (addedEntry) renderLogs()
 }
 
 function update() {
     increaseDays()
+    updateYearlyChronicle()
+    gainCultivationQi()
     autoPromote()
     autoLearn()
     doCurrentTask(gameData.currentJob)
     doCurrentTask(gameData.currentSkill)
     applyExpenses()
-    updateUI()
+    if (performance.now() - lastUiUpdate >= 100) {
+        lastUiUpdate = performance.now()
+        updateUI()
+    }
 }
 
 async function resetGameData() {
@@ -1550,6 +2004,10 @@ async function initializeGame() {
     setCustomEffects()
     addMultipliers()
     setTab(jobTabButton, "jobs")
+    renderHunting()
+    renderInventory()
+    renderPathUpgrades()
+    renderLogs()
     update()
     setInterval(update, 1000 / updateSpeed)
     setInterval(saveGameData, 3000)
