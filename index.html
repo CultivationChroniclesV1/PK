@@ -3,6 +3,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <link rel="icon" href="data:,">
+    <link rel="stylesheet" type="text/css" href="node_modules/@fortawesome/fontawesome-free/css/all.min.css">
     <link rel="stylesheet" type="text/css" href="css/styles.css">
     <link rel="stylesheet" type="text/css" href="css/dark.css">
     <meta name="theme-color" content="#111a18">
@@ -25,19 +26,37 @@
                 <button id="breakthroughButton" class="w3-button button hidden" type="button" onClick="attemptBreakthrough()">Attempt breakthrough</button>
             </div>
         </header>
+        <div id="mobileStatus" class="mobile-status" aria-label="Cultivator status">
+            <div class="mobile-age">
+                <span class="eyebrow">MORTAL AGE</span>
+                <strong><span id="mobileAgeDisplay">14</span><small> years</small></strong>
+                <span class="muted">Day <b id="mobileDayDisplay">0</b> · Max age <b id="mobileLifespanDisplay">70</b></span>
+            </div>
+            <div class="mobile-actions">
+                <div class="mobile-control-buttons">
+                    <button id="mobilePauseButton" class="w3-button button" type="button" onClick="setPause()">Pause</button>
+                    <button id="mobileInventoryButton" class="w3-button button" type="button" onClick="openPanel('inventory')">Invt</button>
+                </div>
+                <div class="mobile-focus">Cultivation focus <b id="mobileFocusDisplay">x1.0</b></div>
+            </div>
+            <div class="mobile-attributes">
+                <span>Strength <b id="mobileStrengthDisplay">10</b></span>
+                <span>Vitality <b id="mobileVitalityDisplay">10</b></span>
+                <span>Dodge <b id="mobileDodgeDisplay">2%</b></span>
+                <span>Health <b id="mobileHealthDisplay">300 / 300</b></span>
+            </div>
+        </div>
         <main class="game-layout">
             <div class="panel w3-padding sidebar-panel">
                 <span id="deathText">
                     <div class="death-title">Your mortal lifespan has ended</div>
                     <div class="sidebar-element muted">The cycle awaits. Rebirth before your final breath.</div>
                 </span>
-                <p id="saveStatus" class="save-status" role="status" aria-live="polite">Connecting to the spirit archive…</p>
-
                 <div class="age-card"><span class="eyebrow">MORTAL AGE</span><strong><span id="ageDisplay">14</span><small> years</small></strong><span class="muted">Day <b id="dayDisplay">0</b> · Lifespan <b id="lifespanDisplay">70</b> years</span></div>
 
                 <div class="sidebar-actions">
                     <button id="pauseButton" class="w3-button button" onClick="setPause()">Pause</button>
-                    <button id="inventoryButton" class="w3-button button" onClick="openPanel('inventory')">Inventory</button>
+                    <button id="inventoryButton" class="w3-button button" onClick="openPanel('inventory')">Invt</button>
                     <div id="automation" class="automation-controls">
                         <label class="auto-toggle"><input type="checkbox" id="autoPromote"><span>Auto-promote</span></label>
                         <label class="auto-toggle"><input type="checkbox" id="autoLearn"><span>Auto-cultivate</span></label>
@@ -87,11 +106,12 @@
                     <div class="sidebar-element muted">Current scripture</div>
                 </span>
 
-                <button class="vitality-readout stats-trigger" type="button" onClick="openPanel('stats')">Attributes <strong>View</strong></button>
+                <div class="vitality-readout">Attributes</div>
                 <div class="attribute-summary">
                     <span>Strength <b id="strengthDisplay">1</b></span>
-                    <button class="attribute-link" type="button" onClick="openPanel('stats')">Vitality <b id="vitalityDisplay">1</b></button>
+                    <span>Vitality <b id="vitalityDisplay">1</b></span>
                     <span>Dodge <b id="dodgeDisplay">0%</b></span>
+                    <span>Health <b id="healthDisplay">100 / 100</b></span>
                 </div>
                 <div class="vitality-readout">Cultivation focus <strong id="focusDisplay">1.0</strong></div>
                 <div class="muted sidebar-element">Improves practice gain</div>
@@ -121,11 +141,11 @@
             </div>
 
             <div class="panel w3-margin-left tab-bar">
-                <div class="w3-button w3-bar-item tabButton" id="jobTabButton" onClick="setTab(this, 'jobs')">Paths</div>
-                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'skills')">Dao arts</div>
+                <div class="w3-button w3-bar-item tabButton" id="jobTabButton" onClick="setTab(this, 'jobs')">Jobs</div>
+                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'skills')">Paths</div>
                 <div class="w3-button w3-bar-item tabButton" id="huntTabButton" onClick="setTab(this, 'hunting')">Hunt</div>
                 <div class="w3-button w3-bar-item tabButton" id="shopTabButton" onClick="setTab(this, 'shop')">Market</div>
-                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'chronicle')">Story / Battle Log</div>
+                <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'chronicle')">Logs</div>
                 <div class="w3-button w3-bar-item tabButton" id="rebirthTabButton" onClick="setTab(this, 'rebirth')">Ascension</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'settings')" style="float: right">Settings</div>
             </div>
@@ -222,33 +242,58 @@
                 </template>
 
                 <div class="tab" id="jobs">
-                    <h2>Cultivation Paths</h2>
-                    <p class="muted">Unlock each path when your lifetime qi threshold is reached, then spend spirit stones to strengthen both work and cultivation.</p>
-                    <div id="pathUpgradeList" class="inventory-list"></div>
+                    <h2>Jobs</h2>
                     <table id="jobTable" class="w3-table w3-bordered">
                     </table>
                 </div>
 
                 <div class="tab" id="skills">
+                    <h2>Paths</h2>
+                    <div id="realmPathList" class="realm-path-list"></div>
                     <table id="skillTable" class="w3-table w3-bordered">
                     </table>
                 </div>
 
                 <div class="tab" id="shop">
-                    <h2>Spirit Market</h2>
-                    <div id="huntMarket" class="inventory-list"></div>
-                    <table id="itemTable" class="w3-table w3-bordered">
-                    </table>
+                    <div class="market-switch">
+                        <button class="w3-button market-switch-button selected" type="button" onClick="showMarket('misc')">Misc</button>
+                        <button class="w3-button market-switch-button" type="button" onClick="showMarket('items')">Items</button>
+                    </div>
+                    <div class="market-layout">
+                        <section id="marketMisc" class="market-pane">
+                            <h2>Misc · Attuned treasures</h2>
+                            <table id="itemTable" class="w3-table w3-bordered"></table>
+                        </section>
+                        <section id="marketItems" class="market-pane">
+                            <div class="market-heading">
+                                <h2>Rotating Market</h2>
+                                <p id="marketCountdown" class="muted"></p>
+                            </div>
+                            <div id="marketItemList" class="market-item-grid"></div>
+                        </section>
+                    </div>
                 </div>
 
                 <div class="tab" id="hunting">
                     <h2>Hunting Grounds</h2>
-                    <p class="muted">Defeat beasts for spirit stones and a chance to find equipment. Combat wounds recover; only the end of your lifespan ends a life.</p>
+                    <p class="muted">Select a beast once to hunt automatically. Combat health is separate from lifespan.</p>
+                    <div class="hunt-player-status">
+                        <span>Health <b id="huntHealthDisplay">100 / 100</b></span>
+                        <button id="recoverButton" class="w3-button hidden" type="button" onClick="recoverFromHunt()">Recover</button>
+                    </div>
+                    <div class="hunt-timer" aria-live="polite">
+                        <span id="huntTimer">Choose a beast to begin an auto-hunt.</span>
+                        <div class="hunt-progress-track"><span id="huntProgress"></span></div>
+                    </div>
                     <div id="huntList" class="hunt-list"></div>
                 </div>
 
                 <div class="tab" id="inventory">
-                    <h2>Inventory</h2>
+                    <div class="inventory-heading">
+                        <h2>Inventory</h2>
+                        <label class="auto-sell-toggle"><input id="autoSellDuplicates" type="checkbox" checked> Auto-sell duplicates</label>
+                    </div>
+                    <button class="w3-button sell-duplicates-button" type="button" onClick="sellDuplicateItems()">Sell duplicates</button>
                     <div id="inventoryList" class="inventory-list"></div>
                 </div>
 
@@ -304,6 +349,11 @@
                 <div class="tab" id="settings">
                     <ul>
                         <li>
+                            <h2>Automation</h2>
+                            <p>These controls are also available in the sidebar on desktop.</p>
+                            <div id="settingsAutomation"></div>
+                        </li>
+                        <li>
                             <h2>Spirit archive · Base64 save code</h2>
                             <p>Backups are encoded JSON save states. The game itself autosaves only to this browser’s IndexedDB.</p>
                             <textarea id="saveCode" rows="5" spellcheck="false" autocomplete="off" placeholder="Generate a code or paste a save code here"></textarea>
@@ -327,25 +377,8 @@
             </div>
         </main>
     </div>
-    <dialog id="rewardDialog" class="reward-dialog">
-        <form method="dialog">
-            <button class="dialog-close" aria-label="Close">×</button>
-            <h2 id="rewardTitle">Hunt rewards</h2>
-            <div id="rewardDetails"></div>
-        </form>
-    </dialog>
-    <dialog id="statsDialog" class="reward-dialog">
-        <form method="dialog">
-            <button class="dialog-close" aria-label="Close">×</button>
-            <h2>Character Attributes</h2>
-            <div class="stats-list">
-                <div>Strength <b id="statsStrength">1</b><span>Improves hunting damage.</span></div>
-                <div>Vitality <b id="statsVitality">1</b><span>Increases combat health, not lifespan.</span></div>
-                <div>Dodge <b id="statsDodge">0%</b><span>Chance to avoid an enemy attack.</span></div>
-                <div>Health <b id="healthDisplay">100 / 100</b><span>Restores between hunts.</span></div>
-            </div>
-        </form>
-    </dialog>
+    <p id="saveStatus" class="sr-only" role="status" aria-live="polite"></p>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>
 
 <script type="text/javascript" src="js/HackTimer.js"></script>
