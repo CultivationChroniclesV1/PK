@@ -20,6 +20,7 @@ var gameData = {
     stage: 1,
     realmIndex: 0,
     lifespanBonus: 0,
+    lifespanStagesGranted: 0,
     lifespanPenalty: 0,
     inventory: [],
     storyLog: [],
@@ -94,50 +95,50 @@ const jobBaseData = {
 }
 
 const skillBaseData = {
-    "Concentration": {name: "Concentration", maxXp: 100, effect: 0.01, description: "Dao art practice"},
-    "Productivity": {name: "Productivity", maxXp: 100, effect: 0.01, description: "Path practice"},
+    "Concentration": {name: "Concentration", maxXp: 100, effect: 0.01, description: "Skill practice"},
+    "Productivity": {name: "Productivity", maxXp: 100, effect: 0.01, description: "Job practice"},
     "Bargaining": {name: "Bargaining", maxXp: 100, effect: -0.01, description: "Expenses"},
-    "Meditation": {name: "Meditation", maxXp: 100, effect: 0.01, description: "Qi practice"},
+    "Meditation": {name: "Meditation", maxXp: 100, effect: 0.01, description: "All practice"},
 
-    "Strength": {name: "Strength", maxXp: 100, effect: 0.01, description: "Military pay"},
-    "Battle tactics": {name: "Battle tactics", maxXp: 100, effect: 0.01, description: "Military practice"},
-    "Muscle memory": {name: "Muscle memory", maxXp: 100, effect: 0.01, description: "Body practice"},
+    "Strength": {name: "Strength", maxXp: 100, effect: 0.01, description: "Military job income"},
+    "Battle tactics": {name: "Battle tactics", maxXp: 100, effect: 0.01, description: "Military job practice"},
+    "Muscle memory": {name: "Muscle memory", maxXp: 100, effect: 0.01, description: "Strength practice"},
 
-    "Mana control": {name: "Mana control", maxXp: 100, effect: 0.01, description: "T.A.A. xp"},
-    "Immortality": {name: "Immortality", maxXp: 100, effect: 0.01, description: "Longer lifespan"},
-    "Time warping": {name: "Time warping", maxXp: 100, effect: 0.01, description: "Gamespeed"},
-    "Super immortality": {name: "Super immortality", maxXp: 100, effect: 0.01, description: "Longer lifespan"},
+    "Mana control": {name: "Mana control", maxXp: 100, effect: 0.01, description: "Formation job practice"},
+    "Immortality": {name: "Immortality", maxXp: 100, effect: 0.01, description: "Lifespan"},
+    "Time warping": {name: "Time warping", maxXp: 100, effect: 0.01, description: "Game speed"},
+    "Super immortality": {name: "Super immortality", maxXp: 100, effect: 0.01, description: "Lifespan"},
 
     "Dark influence": {name: "Dark influence", maxXp: 100, effect: 0.01, description: "All practice"},
     "Evil control": {name: "Evil control", maxXp: 100, effect: 0.01, description: "Evil gain"},
     "Intimidation": {name: "Intimidation", maxXp: 100, effect: -0.01, description: "Expenses"},
     "Demon training": {name: "Demon training", maxXp: 100, effect: 0.01, description: "All practice"},
     "Blood meditation": {name: "Blood meditation", maxXp: 100, effect: 0.01, description: "Evil gain"},
-    "Demon's wealth": {name: "Demon's wealth", maxXp: 100, effect: 0.002, description: "Job pay"},
+    "Demon's wealth": {name: "Demon's wealth", maxXp: 100, effect: 0.002, description: "Job income"},
 
-    "Mortal Meridian": {name: "Mortal Meridian", maxXp: 100, effect: 0.01, description: "Qi practice", qiBonus: 0.02},
-    "Foundation Meridian": {name: "Foundation Meridian", maxXp: 100, effect: 0.01, description: "Qi practice", qiBonus: 0.07},
-    "Core Meridian": {name: "Core Meridian", maxXp: 100, effect: 0.01, description: "Qi practice", qiBonus: 0.14},
-    "Nascent Soul Meridian": {name: "Nascent Soul Meridian", maxXp: 100, effect: 0.01, description: "Qi practice", qiBonus: 0.19},
-    "Severed Meridian": {name: "Severed Meridian", maxXp: 100, effect: 0.01, description: "Qi practice", qiBonus: 0.25},
-    "Dao Meridian": {name: "Dao Meridian", maxXp: 100, effect: 0.01, description: "Qi practice", qiBonus: 0.32},
-    "Immortal Meridian": {name: "Immortal Meridian", maxXp: 100, effect: 0.01, description: "Qi practice", qiBonus: 0.4},
+    "Mortal Meridian": {name: "Mortal Meridian", maxXp: 100, effect: 0.01, description: "Qi generation", qiBonus: 0.02},
+    "Foundation Meridian": {name: "Foundation Meridian", maxXp: 100, effect: 0.01, description: "Qi generation", qiBonus: 0.07},
+    "Core Meridian": {name: "Core Meridian", maxXp: 100, effect: 0.01, description: "Qi generation", qiBonus: 0.14},
+    "Nascent Soul Meridian": {name: "Nascent Soul Meridian", maxXp: 100, effect: 0.01, description: "Qi generation", qiBonus: 0.19},
+    "Severed Meridian": {name: "Severed Meridian", maxXp: 100, effect: 0.01, description: "Qi generation", qiBonus: 0.25},
+    "Dao Meridian": {name: "Dao Meridian", maxXp: 100, effect: 0.01, description: "Qi generation", qiBonus: 0.32},
+    "Immortal Meridian": {name: "Immortal Meridian", maxXp: 100, effect: 0.01, description: "Qi generation", qiBonus: 0.4},
 
-    "Iron Body Path": {name: "Iron Body Path", maxXp: 100, effect: 0.01, description: "Body practice", qiBonus: 0.04},
-    "Jade Body Path": {name: "Jade Body Path", maxXp: 100, effect: 0.01, description: "Body practice", qiBonus: 0.1},
-    "Golden Body Path": {name: "Golden Body Path", maxXp: 100, effect: 0.01, description: "Body practice", qiBonus: 0.16},
-    "Soul Tempering Path": {name: "Soul Tempering Path", maxXp: 100, effect: 0.01, description: "Body practice", qiBonus: 0.21},
-    "Spirit Severing Body Path": {name: "Spirit Severing Body Path", maxXp: 100, effect: 0.01, description: "Body practice", qiBonus: 0.28},
-    "Dao Body Path": {name: "Dao Body Path", maxXp: 100, effect: 0.01, description: "Body practice", qiBonus: 0.35},
-    "Immortal Body Path": {name: "Immortal Body Path", maxXp: 100, effect: 0.01, description: "Body practice", qiBonus: 0.45},
+    "Iron Body Path": {name: "Iron Body Path", maxXp: 100, effect: 0.01, description: "Qi generation", qiBonus: 0.04},
+    "Jade Body Path": {name: "Jade Body Path", maxXp: 100, effect: 0.01, description: "Qi generation", qiBonus: 0.1},
+    "Golden Body Path": {name: "Golden Body Path", maxXp: 100, effect: 0.01, description: "Qi generation", qiBonus: 0.16},
+    "Soul Tempering Path": {name: "Soul Tempering Path", maxXp: 100, effect: 0.01, description: "Qi generation", qiBonus: 0.21},
+    "Spirit Severing Body Path": {name: "Spirit Severing Body Path", maxXp: 100, effect: 0.01, description: "Qi generation", qiBonus: 0.28},
+    "Dao Body Path": {name: "Dao Body Path", maxXp: 100, effect: 0.01, description: "Qi generation", qiBonus: 0.35},
+    "Immortal Body Path": {name: "Immortal Body Path", maxXp: 100, effect: 0.01, description: "Qi generation", qiBonus: 0.45},
 
-    "Qi Gathering Path": {name: "Qi Gathering Path", maxXp: 100, effect: 0.01, description: "Qi practice", qiBonus: 0.03},
-    "Foundation Qi Path": {name: "Foundation Qi Path", maxXp: 100, effect: 0.01, description: "Qi practice", qiBonus: 0.08},
-    "Golden Core Circulation": {name: "Golden Core Circulation", maxXp: 100, effect: 0.01, description: "Qi practice", qiBonus: 0.15},
-    "Nascent Soul Nourishment": {name: "Nascent Soul Nourishment", maxXp: 100, effect: 0.01, description: "Qi practice", qiBonus: 0.2},
-    "Spirit Qi Severing": {name: "Spirit Qi Severing", maxXp: 100, effect: 0.01, description: "Qi practice", qiBonus: 0.27},
-    "Dao Breath Path": {name: "Dao Breath Path", maxXp: 100, effect: 0.01, description: "Qi practice", qiBonus: 0.34},
-    "Immortal Breath Path": {name: "Immortal Breath Path", maxXp: 100, effect: 0.01, description: "Qi practice", qiBonus: 0.43},
+    "Qi Gathering Path": {name: "Qi Gathering Path", maxXp: 100, effect: 0.01, description: "Qi generation", qiBonus: 0.03},
+    "Foundation Qi Path": {name: "Foundation Qi Path", maxXp: 100, effect: 0.01, description: "Qi generation", qiBonus: 0.08},
+    "Golden Core Circulation": {name: "Golden Core Circulation", maxXp: 100, effect: 0.01, description: "Qi generation", qiBonus: 0.15},
+    "Nascent Soul Nourishment": {name: "Nascent Soul Nourishment", maxXp: 100, effect: 0.01, description: "Qi generation", qiBonus: 0.2},
+    "Spirit Qi Severing": {name: "Spirit Qi Severing", maxXp: 100, effect: 0.01, description: "Qi generation", qiBonus: 0.27},
+    "Dao Breath Path": {name: "Dao Breath Path", maxXp: 100, effect: 0.01, description: "Qi generation", qiBonus: 0.34},
+    "Immortal Breath Path": {name: "Immortal Breath Path", maxXp: 100, effect: 0.01, description: "Qi generation", qiBonus: 0.43},
 }
 
 const itemBaseData = {
@@ -150,14 +151,14 @@ const itemBaseData = {
     "Small palace": {name: "Small palace", expense: 300000, effect: 25},
     "Grand palace": {name: "Grand palace", expense: 5000000, effect: 60},
 
-    "Book": {name: "Book", expense: 10, effect: 1.5, description: "Dao art practice"},
-    "Dumbbells": {name: "Dumbbells", expense: 50, effect: 1.5, description: "Body practice"},
-    "Personal squire": {name: "Personal squire", expense: 200, effect: 2, description: "Path practice"},
-    "Steel longsword": {name: "Steel longsword", expense: 1000, effect: 2, description: "Military practice"},
-    "Butler": {name: "Butler", expense: 7500, effect: 1.5, description: "Cultivation focus"},
-    "Sapphire charm": {name: "Sapphire charm", expense: 50000, effect: 3, description: "Qi arts practice"},
-    "Study desk": {name: "Study desk", expense: 1000000, effect: 2, description: "Dao art practice"},
-    "Library": {name: "Library", expense: 10000000, effect: 1.5, description: "Dao art practice"},
+    "Book": {name: "Book", expense: 10, effect: 1.5, description: "Skill practice"},
+    "Dumbbells": {name: "Dumbbells", expense: 50, effect: 1.5, description: "Strength practice"},
+    "Personal squire": {name: "Personal squire", expense: 200, effect: 2, description: "Job practice"},
+    "Steel longsword": {name: "Steel longsword", expense: 1000, effect: 2, description: "Military job practice"},
+    "Butler": {name: "Butler", expense: 7500, effect: 1.5, description: "All practice"},
+    "Sapphire charm": {name: "Sapphire charm", expense: 50000, effect: 3, description: "Magic skill practice"},
+    "Study desk": {name: "Study desk", expense: 1000000, effect: 2, description: "Skill practice"},
+    "Library": {name: "Library", expense: 10000000, effect: 1.5, description: "Skill practice"},
 }
 
 const jobCategories = {
@@ -386,6 +387,8 @@ function gainCultivationQi() {
     if (gameData.qi >= getStageQiRequirement()) {
         gameData.qi -= getStageQiRequirement()
         gameData.stage += 1
+        gameData.lifespanBonus += 2
+        gameData.lifespanStagesGranted += 1
         renderHunting()
         if (gameData.stage >= 12) attemptBreakthrough()
     }
@@ -1116,7 +1119,7 @@ function createHeaderRow(templates, categoryType, categoryName) {
     if (categoryType != itemCategories) {
         const valueType = headerRow.getElementsByClassName("valueType")[0]
         valueType.dataset.desktopLabel = categoryType == jobCategories ? "Income gained per day" : "Cultivation effect"
-        valueType.dataset.mobileLabel = categoryType == jobCategories ? "Gains" : "Effect"
+        valueType.dataset.mobileLabel = categoryType == jobCategories ? "SS Gain" : "Effect"
     }
 
     headerRow.classList.add(removeSpaces(categoryName))
@@ -1254,7 +1257,7 @@ function updateTaskRows() {
         var task = gameData.taskData[key]
         var row = document.getElementById("row " + task.name)
         row.getElementsByClassName("level")[0].textContent = task.level
-        row.getElementsByClassName("xpGain")[0].textContent = format(task.getXpGain())
+        row.getElementsByClassName("xpGain")[0].textContent = format(task.getXpGain()) + " XP"
         row.getElementsByClassName("xpLeft")[0].textContent = format(task.getXpLeft())
 
         var maxLevel = row.getElementsByClassName("maxLevel")[0]
@@ -1333,7 +1336,8 @@ function updateText() {
     document.getElementById("qiDisplay").textContent = format(Number(cultivationProfile.qi.toFixed(1)))
     document.getElementById("daoDisplay").textContent = format(cultivationProfile.daoInsight)
     document.getElementById("stageDisplay").textContent = gameData.stage
-    document.getElementById("qiRateDisplay").textContent = format(gameData.stage >= 12 ? 0 : getQiPerDay())
+    document.getElementById("qiRateDisplay").textContent =
+        format(Number((gameData.stage >= 12 ? 0 : getQiPerDay()).toFixed(2)))
     document.getElementById("realmProgress").style.width = cultivationProfile.progress + "%"
     const attributes = getAttributes()
     document.getElementById("strengthDisplay").textContent = format(attributes.strength)
@@ -1593,6 +1597,7 @@ function rebirthReset() {
     gameData.stage = 1
     gameData.realmIndex = 0
     gameData.lifespanBonus = 0
+    gameData.lifespanStagesGranted = 0
     gameData.lifespanPenalty = 0
     gameData.playerHp = 300
     gameData.selectedEnemy = null
@@ -1829,7 +1834,7 @@ function validateGameSave(data) {
             throw new Error(`The save has an invalid ${field} setting.`)
         }
     }
-    for (const field of ["qi", "totalQi", "lifespanBonus", "lifespanPenalty", "huntCount"]) {
+    for (const field of ["qi", "totalQi", "lifespanBonus", "lifespanStagesGranted", "lifespanPenalty", "huntCount"]) {
         if (field in data && (!Number.isFinite(data[field]) || data[field] < 0)) {
             throw new Error(`The save has an invalid ${field} value.`)
         }
@@ -1993,7 +1998,7 @@ function normalizeGameSave(data) {
     if (!Array.isArray(data.currentMisc) || normalized.currentMisc.length !== data.currentMisc.length) markRepaired()
 
     for (const field of ["coins", "days", "evil", "rebirthOneCount", "rebirthTwoCount", "qi", "totalQi",
-        "lifespanBonus", "lifespanPenalty", "huntCount", "marketRefreshAt", "playerHp"]) {
+        "lifespanBonus", "lifespanStagesGranted", "lifespanPenalty", "huntCount", "marketRefreshAt", "playerHp"]) {
         if (!Number.isFinite(normalized[field]) || normalized[field] < 0) {
             normalized[field] = defaults[field]
             markRepaired()
@@ -2013,6 +2018,11 @@ function normalizeGameSave(data) {
         || normalized.realmIndex >= cultivationRealms.length) {
         normalized.realmIndex = defaults.realmIndex
         markRepaired()
+    }
+    if (!Number.isInteger(data.lifespanStagesGranted) || data.lifespanStagesGranted < 0) {
+        normalized.lifespanStagesGranted = normalized.realmIndex * 11 + normalized.stage - 1
+        normalized.lifespanBonus += normalized.lifespanStagesGranted * 2
+        if (normalized.lifespanStagesGranted > 0) markRepaired()
     }
     if (!Array.isArray(data.inventory)) {
         normalized.inventory = []

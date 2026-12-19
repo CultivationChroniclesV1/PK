@@ -69,10 +69,13 @@ class Skill extends Task {
     }
 
     getEffectDescription() {
-        var description = this.baseData.description
-        const qiBonus = this.baseData.qiBonus ? ` · +${Math.round(this.baseData.qiBonus * 100)}% qi when selected` : ""
-        var text = "x" + String(this.getEffect().toFixed(2)) + " " + description + qiBonus
-        return text
+        if (this.baseData.qiBonus) {
+            return `+${Math.round(this.baseData.qiBonus * 100)}% Qi/day when selected; +0.01 base Qi/day per level`
+        }
+        if (this.name === "Meditation") {
+            return `x${this.getEffect().toFixed(2)} all practice; +0.05 base Qi/day per level`
+        }
+        return "x" + String(this.getEffect().toFixed(2)) + " " + this.baseData.description
     }
 }
 
@@ -93,7 +96,7 @@ class Item {
 
     getEffectDescription() {
         var description = this.baseData.description
-        if (itemCategories["Properties"].includes(this.name)) description = "Cultivation focus"
+        if (itemCategories["Properties"].includes(this.name)) description = "All practice"
         var text = "x" + this.baseData.effect.toFixed(1) + " " + description
         return text
     }
