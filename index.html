@@ -18,7 +18,7 @@
                 <p class="sect-subtitle">Walk the mortal path. Refine your qi. Seek the Dao.</p>
             </div>
             <div class="realm-card" aria-live="polite">
-                <div class="realm-card-top"><span id="realmName">Qi Gathering</span><span class="realm-seal">REALM</span></div>
+                <div class="realm-card-top"><span id="realmName">Qi Gathering</span><span id="realmLandscapeProgress" class="realm-landscape-progress">1%</span><span class="realm-seal">REALM</span></div>
                 <div class="realm-progress"><span id="realmProgress"></span></div>
                 <div class="realm-stats realm-stage-stats"><span>Stage <b id="stageDisplay">1</b> / 12</span><span><b id="qiDisplay">0</b> qi</span></div>
                 <div class="realm-stats realm-rate-stats"><span title="Combined Meditation and Concentration levels; a tracker, not a separate bonus.">Insight: <b id="daoDisplay">0</b></span><span>Qi/day <b id="qiRateDisplay">0</b></span></div>
@@ -138,7 +138,7 @@
             <div class="panel w3-margin-left tab-bar">
                 <div class="w3-button w3-bar-item tabButton" id="jobTabButton" onClick="setTab(this, 'jobs')">Job</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'skills')">Paths</div>
-                <div class="w3-button w3-bar-item tabButton" id="huntTabButton" onClick="setTab(this, 'hunting')">Hunt</div>
+                <button class="w3-button w3-bar-item tabButton" id="huntTabButton" type="button" onClick="setTab(this, 'hunting')">Hunt</button>
                 <div class="w3-button w3-bar-item tabButton" id="shopTabButton" onClick="setTab(this, 'shop')">Market</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'chronicle')">Logs</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'settings')" style="float: right">Settings</div>

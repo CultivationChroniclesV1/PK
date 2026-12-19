@@ -66,6 +66,7 @@ let huntPausedAt = null
 let lastHuntUiUpdate = 0
 let lastMarketUiUpdate = 0
 let lastRenderedHuntStrength = null
+let lastHuntingUnlocked = null
 
 const permanentUnlocks = ["Scheduling", "Shop", "Automation", "Quick task display"]
 
@@ -361,8 +362,9 @@ function getCultivationProfile() {
     const realm = cultivationRealms[gameData.realmIndex] || cultivationRealms[cultivationRealms.length - 1]
     const requiredQi = getStageQiRequirement()
     const progress = gameData.stage >= 12 ? 100 : Math.min(100, (gameData.qi / requiredQi) * 100)
+    const progressPercent = Math.max(1, Math.ceil(progress))
 
-    return {qi: gameData.qi, daoInsight, realm, progress, requiredQi}
+    return {qi: gameData.qi, daoInsight, realm, progress, progressPercent, requiredQi}
 }
 
 function getStageQiRequirement() {
@@ -500,8 +502,7 @@ function applyMultipliers(value, multipliers) {
         var multiplier = multiplierFunction()
         finalMultiplier *= multiplier
     })
-    var finalValue = Math.round(value * finalMultiplier)
-    return finalValue
+    return value * finalMultiplier
 }
 
 function applySpeed(value) {
@@ -549,7 +550,7 @@ function goBankrupt() {
 }
 
 function setTab(element, selectedTab) {
-    if (selectedTab === "hunting" && !isHuntingUnlocked()) selectedTab = "jobs"
+    if (selectedTab === "hunting" && !isHuntingUnlocked()) return
     var tabs = Array.prototype.slice.call(document.getElementsByClassName("tab"))
     tabs.forEach(function(tab) {
         tab.classList.remove("tab-active")
@@ -678,7 +679,8 @@ function getAttributes() {
 
 function isEnemyUnlocked(enemy) {
     const attributes = getAttributes()
-    return (gameData.realmIndex > enemy.realm
+    return daysToYears(gameData.days) >= 18
+        && (gameData.realmIndex > enemy.realm
         || (gameData.realmIndex === enemy.realm && gameData.stage >= enemy.stage))
         && attributes.strength >= enemy.strengthRequired
 }
@@ -688,7 +690,16 @@ function isHuntingUnlocked() {
 }
 
 function updateHuntVisibility() {
-    document.getElementById("huntTabButton").classList.toggle("hidden", !isHuntingUnlocked())
+    const button = document.getElementById("huntTabButton")
+    const unlocked = isHuntingUnlocked()
+    button.disabled = !unlocked
+    button.classList.toggle("hunt-locked", !unlocked)
+    button.title = unlocked ? "" : "Reach age 18, Qi Gathering stage 3, and strength 12 to unlock hunting."
+    button.setAttribute("aria-label", unlocked ? "Hunt" : "Hunt, locked until age 18, Qi Gathering stage 3, and strength 12")
+    if (lastHuntingUnlocked === false && unlocked) {
+        showToast("Hunting unlocked! You can now choose a beast to auto-hunt.")
+    }
+    lastHuntingUnlocked = unlocked
 }
 
 function addInventoryItem(itemDefinition, fromHunt = false) {
@@ -1053,7 +1064,6 @@ function renderLogs() {
     storyLog.replaceChildren()
     battleLog.replaceChildren()
     gameData.storyLog
-        .filter(entry => !/\bstage\s+\d+\b|\badvanced in practice\b/i.test(entry.message))
         .forEach(entry => {
         const row = document.createElement("div")
         row.className = "log-entry"
@@ -1066,6 +1076,18 @@ function renderLogs() {
         row.textContent = `Year ${entry.year}: ${entry.message}`
         battleLog.appendChild(row)
     })
+    if (!storyLog.childElementCount) {
+        const empty = document.createElement("div")
+        empty.className = "log-empty"
+        empty.textContent = "No story events yet. Major events and breakthroughs will appear here."
+        storyLog.appendChild(empty)
+    }
+    if (!battleLog.childElementCount) {
+        const empty = document.createElement("div")
+        empty.className = "log-empty"
+        empty.textContent = "No battles yet. Hunt victories and defeats will appear here."
+        battleLog.appendChild(empty)
+    }
 }
 
 function attemptBreakthrough() {
@@ -1257,7 +1279,7 @@ function updateTaskRows() {
         var task = gameData.taskData[key]
         var row = document.getElementById("row " + task.name)
         row.getElementsByClassName("level")[0].textContent = task.level
-        row.getElementsByClassName("xpGain")[0].textContent = format(task.getXpGain()) + " XP"
+        row.getElementsByClassName("xpGain")[0].textContent = format(Number(task.getXpGain().toFixed(1))) + " XP"
         row.getElementsByClassName("xpLeft")[0].textContent = format(task.getXpLeft())
 
         var maxLevel = row.getElementsByClassName("maxLevel")[0]
@@ -1333,6 +1355,7 @@ function updateText() {
 
     const cultivationProfile = getCultivationProfile()
     document.getElementById("realmName").textContent = cultivationProfile.realm.name
+    document.getElementById("realmLandscapeProgress").textContent = `${cultivationProfile.progressPercent}%`
     document.getElementById("qiDisplay").textContent = format(Number(cultivationProfile.qi.toFixed(1)))
     document.getElementById("daoDisplay").textContent = format(cultivationProfile.daoInsight)
     document.getElementById("stageDisplay").textContent = gameData.stage
@@ -1533,7 +1556,7 @@ function format(number) {
 }
 
 function formatCoins(coins, element) {
-    element.textContent = format(Math.floor(coins)) + " spirit stones"
+    element.textContent = format(Number(coins.toFixed(1))) + " spirit stones"
 }
 
 function getTaskElement(taskName) {

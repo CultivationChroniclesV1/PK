@@ -142,6 +142,12 @@ button {
     letter-spacing: 0.16em;
 }
 
+.realm-landscape-progress {
+    display: none;
+    color: var(--jade);
+    font: 700 12px system-ui, sans-serif;
+}
+
 .realm-progress {
     height: 5px;
     margin: 7px 0;
@@ -568,10 +574,20 @@ input[type="checkbox"] {
 
 .log-list {
     display: grid;
+    min-height: 0;
+    flex: 1;
     max-height: 100%;
     gap: 7px;
     align-content: start;
     overflow: auto;
+}
+
+.log-empty {
+    padding: 12px;
+    border: 1px dashed rgb(115 133 116 / 30%);
+    border-radius: 6px;
+    color: var(--muted);
+    font: 12px/1.5 system-ui, sans-serif;
 }
 
 .log-entry {
@@ -1202,6 +1218,16 @@ textarea:focus-visible {
     color: var(--muted);
 }
 
+.tab-bar #huntTabButton:disabled {
+    cursor: not-allowed;
+    opacity: 0.48;
+}
+
+.tab-bar #huntTabButton:disabled:hover {
+    border-color: transparent;
+    filter: grayscale(0.7);
+}
+
 .hunt-icon {
     color: var(--gold);
 }
@@ -1784,6 +1810,100 @@ textarea:focus-visible {
     }
 }
 
+@media (min-width: 1920px) {
+    body {
+        font-size: 16px;
+    }
+
+    .cultivation-header {
+        min-height: 104px;
+    }
+
+    .sect-mark {
+        width: 62px;
+        height: 62px;
+        font-size: 34px;
+    }
+
+    .sect-title h1 {
+        font-size: clamp(24px, 1.7vw, 36px);
+    }
+
+    .eyebrow {
+        font-size: 11px;
+    }
+
+    .sect-subtitle {
+        font-size: 14px;
+    }
+
+    .realm-card-top {
+        font-size: 17px;
+    }
+
+    .realm-stats {
+        font-size: 12px;
+    }
+
+    .realm-stats b {
+        font-size: 14px;
+    }
+
+    .realm-note,
+    .muted {
+        font-size: 13px;
+    }
+
+    .w3-button {
+        font-size: 14px;
+    }
+
+    .w3-bar-item {
+        font-size: 15px;
+    }
+
+    .age-card strong {
+        font-size: 34px;
+    }
+
+    .treasury-balance {
+        font-size: 21px;
+    }
+
+    .economy-list,
+    .attribute-summary {
+        font-size: 12px;
+    }
+
+    .progress-text {
+        font-size: 12px;
+    }
+
+    .w3-table {
+        font-size: 13px;
+    }
+
+    .w3-table th {
+        font-size: 12px;
+    }
+
+    .w3-table .headerRow th {
+        font-size: 13px;
+    }
+
+    .requiredRow td {
+        font-size: 12px;
+    }
+
+    .log-entry {
+        font-size: 13px;
+    }
+
+    .log-column h3 {
+        font-size: 16px;
+    }
+}
+
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 1100px) {
     html,
     body {
@@ -1907,7 +2027,11 @@ textarea:focus-visible {
         display: none;
     }
 
-    .sidebar-panel .realm-stage-stats span:nth-child(2) {
+    .sidebar-panel .realm-landscape-progress {
+        display: inline;
+    }
+
+    .sidebar-panel .realm-seal {
         display: none;
     }
 
