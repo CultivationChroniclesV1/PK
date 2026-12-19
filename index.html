@@ -155,8 +155,8 @@
                         <th class="category">Cultivation</th>
                         <th>Stage</th>
                         <th class="valueType">Yield / day</th>
-                        <th>Practice / day</th>
-                        <th>Practice to next</th>
+                        <th title="Practice earned each day; this advances the task's level.">Practice gained / day</th>
+                        <th title="Additional practice needed to reach the next level.">Practice needed for next level</th>
                         <th class="maxLevel">Peak</th>
                         <th class="skipSkill">Skip</th>
                     </tr>
@@ -190,8 +190,8 @@
                                 <span></span>
                             </div>
                         </td>
-                        <td class="xpGain">Practice / day</td>
-                        <td class="xpLeft">Practice to next</td>
+                        <td class="xpGain">Practice gained / day</td>
+                        <td class="xpLeft">Practice needed for next level</td>
                         <td class="maxLevel">Max level</td>
                         <td class="skipSkill">
                             <input class="checkbox" type="checkbox"></input>
@@ -241,13 +241,11 @@
                 </template>
 
                 <div class="tab" id="jobs">
-                    <h2>Job</h2>
                     <table id="jobTable" class="w3-table w3-bordered">
                     </table>
                 </div>
 
                 <div class="tab" id="skills">
-                    <h2>Paths</h2>
                     <table id="skillTable" class="w3-table w3-bordered">
                     </table>
                 </div>
@@ -284,6 +282,7 @@
                         <div class="hunt-progress-track"><span id="huntProgress"></span></div>
                     </div>
                     <div id="huntList" class="hunt-list"></div>
+                    <button id="autoRecoverButton" class="w3-button auto-recover-button" type="button" title="Automatically restore health after a defeat without restarting the hunt." onClick="toggleAutoRecover()">Auto-recover: Off</button>
                 </div>
 
                 <div class="tab" id="inventory">
@@ -310,9 +309,12 @@
                     </section>
                 </div>
 
-                <div class="tab" id="rebirth">
-                    <ul>
-                        <li style="margin: 8px;">
+                <dialog id="ascensionDialog" class="ascension-dialog">
+                    <button class="dialog-close" type="button" aria-label="Close ascension information" onClick="document.getElementById('ascensionDialog').close()">×</button>
+                    <h2>Ascension</h2>
+                    <p id="ascensionUnavailable" class="muted">Nothing has been revealed yet.</p>
+                    <ul class="ascension-list">
+                        <li style="margin: 8px;" id="rebirthNote0">
                             On your 25th year, an ancient jade token finds its way into your keeping. Its carved Dao script glimmers faintly when you cultivate.
                         </li>
                         <li style="margin: 8px;" id="rebirthNote1">
@@ -325,9 +327,9 @@
                             <i style="color: grey">
                                 Ascending resets this life’s stages and spirit stones, while your highest attainments strengthen the next life’s cultivation. A deeper tribulation may await at age 200...
                             </i>
-                            </br>
+                            <br>
                             <button class="w3-button button" onClick="rebirthOne()">Begin ascension</button>
-                            </br>
+                            <br>
                         </li>
                         <li style="margin: 8px;" id="rebirthNote3">
                             <div style="margin-bottom: 8px;">
@@ -337,12 +339,12 @@
                                 Embracing this path resets your stages and spirit stones, unlocks forbidden arts, and grants
                                 <b><span id="evilGainDisplay"></span> demonic qi</b> for future lives.
                             </i>
-                            </br>
+                            <br>
                                 <button class="w3-button button" onClick="rebirthTwo()">Embrace the forbidden Dao</button>
-                            </br>
+                            <br>
                         </li>
                     </ul>
-                </div>
+                </dialog>
 
                 <div class="tab" id="settings">
                     <ul>
@@ -365,6 +367,7 @@
                             <h2>Display</h2>
                             <button class="w3-button button" type="button" onClick="toggleFullscreen()">Enter fullscreen / fit screen</button>
                             <button class="w3-button button" type="button" onClick="setLightDarkMode()">Toggle cultivation theme</button>
+                            <button class="w3-button button" type="button" onClick="openAscension()">Ascension</button>
                         </li>
                         <li>
                             <h2>Return to the beginning</h2>
