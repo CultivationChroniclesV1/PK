@@ -28,6 +28,7 @@ var gameData = {
     huntCount: 0,
     playerHp: 300,
     selectedEnemy: null,
+    autoRecover: false,
     marketOffers: [],
     marketRefreshAt: 0,
     autoSellDuplicates: true,
@@ -545,9 +546,10 @@ function setTab(element, selectedTab) {
     if (selectedTab === "hunting" && !isHuntingUnlocked()) selectedTab = "jobs"
     var tabs = Array.prototype.slice.call(document.getElementsByClassName("tab"))
     tabs.forEach(function(tab) {
-        tab.style.display = "none"
+        tab.classList.remove("active")
+        tab.style.removeProperty("display")
     })
-    document.getElementById(selectedTab).style.display = "block"
+    document.getElementById(selectedTab).classList.add("active")
 
     const activeButton = document.querySelector(`.tabButton[onclick*="'${selectedTab}'"]`)
     var tabButtons = document.getElementsByClassName("tabButton")
@@ -601,8 +603,22 @@ function openPanel(panelName) {
 
 function updateMarketButtonStates() {
     document.querySelectorAll("[data-market-price]").forEach(button => {
-        button.disabled = gameData.coins < Number(button.dataset.marketPrice)
+        const affordable = gameData.coins >= Number(button.dataset.marketPrice)
+        button.disabled = !affordable
+        button.textContent = affordable ? button.dataset.marketLabel : "Not enough spirit stones"
+        button.classList.toggle("market-unaffordable", !affordable)
     })
+}
+
+function openAscension() {
+    const dialog = document.getElementById("ascensionDialog")
+    if (!dialog.open) dialog.showModal()
+}
+
+function toggleAutoRecover() {
+    gameData.autoRecover = !gameData.autoRecover
+    if (gameData.autoRecover && gameData.playerHp <= 0) recoverFromHunt()
+    updateUI()
 }
 
 function setPause() {
@@ -751,6 +767,7 @@ function resolveHuntBattle(enemy) {
             message: `Defeat against ${enemy.name} after ${rounds} rounds. You lost your remaining ${format(startingPlayerHealth)} HP and must recover before hunting again.`,
             item: null,
         })
+        if (gameData.autoRecover) gameData.playerHp = getAttributes().maxHealth
     }
     renderHunting()
     renderInventory()
@@ -805,11 +822,12 @@ function buyMarketOffer(offerId) {
     const offerIndex = gameData.marketOffers.findIndex(offer => offer.id === offerId)
     if (offerIndex < 0) return
     const offer = gameData.marketOffers[offerIndex]
+    if (offer.purchased) return
     const item = huntItemData.find(candidate => candidate.name === offer.itemName)
     if (!item || gameData.coins < item.marketPrice) return
     gameData.coins -= item.marketPrice
     addInventoryItem(item)
-    gameData.marketOffers.splice(offerIndex, 1)
+    offer.purchased = true
     addStoryEntry(`Purchased ${item.name} from the rotating market for ${format(item.marketPrice)} spirit stones.`)
     renderInventory()
     renderMarketItems()
@@ -817,15 +835,21 @@ function buyMarketOffer(offerId) {
 }
 
 function initializeMarket() {
-    if (gameData.marketRefreshAt > Date.now() && gameData.marketOffers.length) return
+    const currentOffers = gameData.marketRefreshAt > Date.now()
+        ? gameData.marketOffers.slice(0, 10)
+        : []
+    if (currentOffers.length === 10) return
     const previousItems = new Set(gameData.marketOffers.map(offer => offer.itemName))
     const availableItems = huntItemData.filter(item => !previousItems.has(item.name))
-    const pool = availableItems.length >= 5 ? availableItems : huntItemData
-    gameData.marketOffers = [...pool]
+    const pool = availableItems.length >= 10 - currentOffers.length
+        ? availableItems
+        : huntItemData.filter(item => !currentOffers.some(offer => offer.itemName === item.name))
+    const additionalOffers = [...pool]
         .sort(() => Math.random() - 0.5)
-        .slice(0, 5)
-        .map(item => ({id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, itemName: item.name}))
-    gameData.marketRefreshAt = Date.now() + marketRefreshInterval
+        .slice(0, 10 - currentOffers.length)
+        .map(item => ({id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, itemName: item.name, purchased: false}))
+    gameData.marketOffers = currentOffers.concat(additionalOffers)
+    if (!currentOffers.length) gameData.marketRefreshAt = Date.now() + marketRefreshInterval
     renderMarketItems()
 }
 
@@ -864,10 +888,23 @@ function renderMarketItems() {
         description.textContent = `${item.description} ${formatItemStats({strength: item.strength, vitality: item.vitality, dodge: item.dodge, maxAge: item.lifespan})}`
         const button = document.createElement("button")
         button.className = "w3-button"
-        button.textContent = `Buy · ${format(item.marketPrice)} stones`
+        button.dataset.marketLabel = `Buy · ${format(item.marketPrice)} stones`
+        button.textContent = button.dataset.marketLabel
         button.dataset.marketPrice = item.marketPrice
-        button.disabled = gameData.coins < item.marketPrice
+        if (offer.purchased) {
+            const bought = document.createElement("div")
+            bought.className = "market-item-status bought"
+            bought.textContent = "Bought"
+            card.append(icon, tier, title, description, bought)
+            list.appendChild(card)
+            return
+        }
         button.onclick = () => buyMarketOffer(offer.id)
+        if (gameData.coins < item.marketPrice) {
+            button.disabled = true
+            button.textContent = "Not enough spirit stones"
+            button.classList.add("market-unaffordable")
+        }
         card.append(icon, tier, title, description, button)
         list.appendChild(card)
     })
@@ -937,6 +974,9 @@ function renderHunting() {
     document.getElementById("huntHealthDisplay").textContent =
         `${format(gameData.playerHp)} / ${format(attributes.maxHealth)}`
     document.getElementById("recoverButton").classList.toggle("hidden", gameData.playerHp > 0)
+    document.getElementById("autoRecoverButton").textContent =
+        `Auto-recover: ${gameData.autoRecover ? "On" : "Off"}`
+    document.getElementById("autoRecoverButton").classList.toggle("enabled", gameData.autoRecover)
 }
 
 function renderInventory() {
@@ -1301,6 +1341,9 @@ function updateText() {
     document.getElementById("huntHealthDisplay").textContent =
         `${format(gameData.playerHp)} / ${format(attributes.maxHealth)}`
     document.getElementById("recoverButton").classList.toggle("hidden", gameData.playerHp > 0)
+    document.getElementById("autoRecoverButton").textContent =
+        `Auto-recover: ${gameData.autoRecover ? "On" : "Off"}`
+    document.getElementById("autoRecoverButton").classList.toggle("enabled", gameData.autoRecover)
 }
 
 function setSignDisplay() {
@@ -1334,6 +1377,7 @@ function hideEntities() {
             }
         }
     }
+    document.getElementById("ascensionUnavailable").classList.toggle("hidden", daysToYears(gameData.days) >= 25)
 }
 
 function createItemData(baseData) {
@@ -1506,12 +1550,14 @@ function removeSpaces(string) {
 }
 
 function rebirthOne() {
+    if (daysToYears(gameData.days) < 65) return
     gameData.rebirthOneCount += 1
 
     rebirthReset()
 }
 
 function rebirthTwo() {
+    if (daysToYears(gameData.days) < 200) return
     gameData.rebirthTwoCount += 1
     gameData.evil += getEvilGain()
 
@@ -1792,6 +1838,9 @@ function validateGameSave(data) {
     if ("autoSellDuplicates" in data && typeof data.autoSellDuplicates !== "boolean") {
         throw new Error("The save has an invalid duplicate-sale setting.")
     }
+    if ("autoRecover" in data && typeof data.autoRecover !== "boolean") {
+        throw new Error("The save has an invalid auto-recovery setting.")
+    }
     if ("selectedEnemy" in data && data.selectedEnemy !== null
         && !enemyData.some(enemy => enemy.name === data.selectedEnemy)) {
         throw new Error("The save has an invalid hunting target.")
@@ -1799,9 +1848,10 @@ function validateGameSave(data) {
     if ("marketRefreshAt" in data && (!Number.isFinite(data.marketRefreshAt) || data.marketRefreshAt < 0)) {
         throw new Error("The save has an invalid market refresh time.")
     }
-    if ("marketOffers" in data && (!Array.isArray(data.marketOffers) || data.marketOffers.length > 5
+    if ("marketOffers" in data && (!Array.isArray(data.marketOffers) || data.marketOffers.length > 10
         || data.marketOffers.some(offer => !isRecord(offer) || typeof offer.id !== "string"
-            || !huntItemData.some(item => item.name === offer.itemName))
+            || !huntItemData.some(item => item.name === offer.itemName)
+            || ("purchased" in offer && typeof offer.purchased !== "boolean"))
         || new Set(data.marketOffers.map(offer => offer.itemName)).size !== data.marketOffers.length)) {
         throw new Error("The save has invalid market offers.")
     }
@@ -1997,11 +2047,16 @@ function normalizeGameSave(data) {
         normalized.marketOffers = data.marketOffers.filter(offer => {
             if (!isRecord(offer) || typeof offer.id !== "string"
                 || !huntItemData.some(item => item.name === offer.itemName)
+                || ("purchased" in offer && typeof offer.purchased !== "boolean")
                 || offeredItems.has(offer.itemName)) return false
             offeredItems.add(offer.itemName)
-            return true
-        }).slice(0, 5)
+            return {...offer, purchased: offer.purchased === true}
+        }).slice(0, 10)
         if (normalized.marketOffers.length !== data.marketOffers.length) markRepaired()
+    }
+    if (typeof normalized.autoRecover !== "boolean") {
+        normalized.autoRecover = defaults.autoRecover
+        markRepaired()
     }
     if (typeof normalized.autoSellDuplicates !== "boolean") {
         normalized.autoSellDuplicates = defaults.autoSellDuplicates
@@ -2335,7 +2390,7 @@ gameData.requirements = {
     "The Arcane Association": new TaskRequirement(getElementsByClass("The Arcane Association"), [{task: "Concentration", requirement: 200}, {task: "Meditation", requirement: 200}]),
     "Dark magic": new EvilRequirement(getElementsByClass("Dark magic"), [{requirement: 1}]),
     "Shop": new CoinRequirement([document.getElementById("shopTabButton")], [{requirement: gameData.itemData["Tent"].getExpense() * 50}]),
-    "Rebirth tab": new AgeRequirement([document.getElementById("rebirthTabButton")], [{requirement: 25}]),
+    "Rebirth note 0": new AgeRequirement([document.getElementById("rebirthNote0")], [{requirement: 25}]),
     "Rebirth note 1": new AgeRequirement([document.getElementById("rebirthNote1")], [{requirement: 45}]),
     "Rebirth note 2": new AgeRequirement([document.getElementById("rebirthNote2")], [{requirement: 65}]),
     "Rebirth note 3": new AgeRequirement([document.getElementById("rebirthNote3")], [{requirement: 200}]),
