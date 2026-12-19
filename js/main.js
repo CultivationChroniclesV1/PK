@@ -550,7 +550,8 @@ function goBankrupt() {
 }
 
 function setTab(element, selectedTab) {
-    if (selectedTab === "hunting" && !isHuntingUnlocked()) return
+    const automationUnlocked = !document.getElementById("settingsAutomation").classList.contains("hidden")
+    if (selectedTab === "hunting" && !isHuntingUnlocked() && !automationUnlocked) return
     var tabs = Array.prototype.slice.call(document.getElementsByClassName("tab"))
     tabs.forEach(function(tab) {
         tab.classList.remove("tab-active")
@@ -690,12 +691,13 @@ function isHuntingUnlocked() {
 }
 
 function updateHuntVisibility() {
-    const button = document.getElementById("huntTabButton")
+    const button = document.getElementById("miscTabButton")
     const unlocked = isHuntingUnlocked()
-    button.disabled = !unlocked
-    button.classList.toggle("hunt-locked", !unlocked)
-    button.title = unlocked ? "" : "Reach age 18, Qi Gathering stage 3, and strength 12 to unlock hunting."
-    button.setAttribute("aria-label", unlocked ? "Hunt" : "Hunt, locked until age 18, Qi Gathering stage 3, and strength 12")
+    const automationUnlocked = !document.getElementById("settingsAutomation").classList.contains("hidden")
+    button.classList.toggle("hidden", !unlocked && !automationUnlocked)
+    document.getElementById("huntingGrounds").classList.toggle("hidden", !unlocked)
+    document.getElementById("autoRecoverSettingWrap").classList.toggle("hidden", !unlocked)
+    document.getElementById("miscAutomationPanel").classList.toggle("hidden", !unlocked && !automationUnlocked)
     if (lastHuntingUnlocked === false && unlocked) {
         showToast("Hunting unlocked! You can now choose a beast to auto-hunt.")
     }
@@ -899,15 +901,25 @@ function renderMarketItems() {
         card.className = `market-item-card tier-${item.tier.toLowerCase()}`
         const icon = document.createElement("span")
         icon.className = "market-item-icon"
-        icon.textContent = item.icon
         icon.setAttribute("aria-hidden", "true")
+        const glyph = document.createElement("i")
+        glyph.className = `fa-solid fa-${item.icon}`
+        glyph.setAttribute("aria-hidden", "true")
+        icon.appendChild(glyph)
         const tier = document.createElement("span")
         tier.className = "item-tier"
         tier.textContent = item.tier
         const title = document.createElement("h3")
         title.textContent = item.name
         const description = document.createElement("p")
+        description.className = "market-item-description"
         description.textContent = `${item.description} ${formatItemStats({strength: item.strength, vitality: item.vitality, dodge: item.dodge, maxAge: item.lifespan})}`
+        const detailsButton = document.createElement("button")
+        detailsButton.className = "w3-button market-item-details-button"
+        detailsButton.type = "button"
+        detailsButton.textContent = "Details"
+        detailsButton.setAttribute("aria-label", `View details for ${item.name}`)
+        detailsButton.onclick = () => openMarketItemDetails(item.name)
         const button = document.createElement("button")
         button.className = "w3-button"
         button.dataset.marketLabel = `Buy · ${format(item.marketPrice)} stones`
@@ -917,7 +929,7 @@ function renderMarketItems() {
             const bought = document.createElement("div")
             bought.className = "market-item-status bought"
             bought.textContent = "Bought"
-            card.append(icon, tier, title, description, bought)
+            card.append(icon, tier, title, description, detailsButton, bought)
             list.appendChild(card)
             return
         }
@@ -927,9 +939,48 @@ function renderMarketItems() {
             button.textContent = "Not enough spirit stones"
             button.classList.add("market-unaffordable")
         }
-        card.append(icon, tier, title, description, button)
+        card.append(icon, tier, title, description, detailsButton, button)
         list.appendChild(card)
     })
+}
+
+function openMarketItemDetails(itemName) {
+    const item = huntItemData.find(candidate => candidate.name === itemName)
+    if (!item) return
+    const content = document.getElementById("marketItemDetailsContent")
+    content.replaceChildren()
+
+    const heading = document.createElement("div")
+    heading.className = `item-details-heading tier-${item.tier.toLowerCase()}`
+    const icon = document.createElement("span")
+    icon.className = "market-item-icon"
+    icon.setAttribute("aria-hidden", "true")
+    const glyph = document.createElement("i")
+    glyph.className = `fa-solid fa-${item.icon}`
+    icon.appendChild(glyph)
+    const titleGroup = document.createElement("div")
+    const tier = document.createElement("span")
+    tier.className = "item-tier"
+    tier.textContent = item.tier
+    const title = document.createElement("h2")
+    title.id = "marketItemDetailsTitle"
+    title.textContent = item.name
+    titleGroup.append(tier, title)
+    heading.append(icon, titleGroup)
+
+    const description = document.createElement("p")
+    description.className = "item-details-description"
+    description.textContent = item.description
+    const stats = document.createElement("p")
+    stats.className = "item-details-stats"
+    stats.textContent = formatItemStats({
+        strength: item.strength,
+        vitality: item.vitality,
+        dodge: item.dodge,
+        maxAge: item.lifespan,
+    })
+    content.append(heading, description, stats)
+    document.getElementById("marketItemDetailsDialog").showModal()
 }
 
 function toggleEquipItem(itemId) {
@@ -995,10 +1046,7 @@ function renderHunting() {
         card.append(title, requirements)
         huntList.appendChild(card)
     }
-    const attributes = getAttributes()
-    document.getElementById("huntHealthDisplay").textContent =
-        `${format(gameData.playerHp)} / ${format(attributes.maxHealth)}`
-    document.getElementById("recoverButton").classList.toggle("hidden", gameData.playerHp > 0)
+    document.getElementById("huntRecovery").classList.toggle("hidden", gameData.playerHp > 0)
 }
 
 function renderInventory() {
@@ -1380,9 +1428,7 @@ function updateText() {
     document.getElementById("mobileDodgeDisplay").textContent = Math.round(attributes.dodge * 100) + "%"
     document.getElementById("mobileHealthDisplay").textContent =
         `${format(gameData.playerHp)} / ${format(attributes.maxHealth)}`
-    document.getElementById("huntHealthDisplay").textContent =
-        `${format(gameData.playerHp)} / ${format(attributes.maxHealth)}`
-    document.getElementById("recoverButton").classList.toggle("hidden", gameData.playerHp > 0)
+    document.getElementById("huntRecovery").classList.toggle("hidden", gameData.playerHp > 0)
     document.getElementById("autoRecoverSetting").checked = gameData.autoRecover
 }
 
@@ -2240,7 +2286,7 @@ function configureResponsiveSwitches() {
 }
 
 function reportSaveError(action, error) {
-    console.error(`Cultivation Chronicles could not ${action}:`, error)
+    console.error(`Cultivation Rebirth could not ${action}:`, error)
     const message = error.message || "An unexpected storage error occurred."
     setSaveStatus(`Save error: ${message}`, true)
     showToast(`Save error: ${message}`, true)
@@ -2457,7 +2503,7 @@ gameData.requirements = {
     //Other
     "The Arcane Association": new TaskRequirement(getElementsByClass("The Arcane Association"), [{task: "Concentration", requirement: 200}, {task: "Meditation", requirement: 200}]),
     "Dark magic": new EvilRequirement(getElementsByClass("Dark magic"), [{requirement: 1}]),
-    "Shop": new CoinRequirement([document.getElementById("shopTabButton")], [{requirement: gameData.itemData["Tent"].getExpense() * 50}]),
+    "Shop": new CoinRequirement([document.getElementById("shopTabButton")], [{requirement: 0}]),
     "Rebirth note 0": new AgeRequirement([document.getElementById("rebirthNote0")], [{requirement: 25}]),
     "Rebirth note 1": new AgeRequirement([document.getElementById("rebirthNote1")], [{requirement: 45}]),
     "Rebirth note 2": new AgeRequirement([document.getElementById("rebirthNote2")], [{requirement: 65}]),

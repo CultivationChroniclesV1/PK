@@ -1,17 +1,17 @@
 const huntItemData = [
-    { name: "Cloudstep Boots", tier: "Common", description: "Light boots woven for swift movement.", strength: 0, vitality: 1, dodge: 0.02, lifespan: 0, sellPrice: 18, marketPrice: 900, dropChance: 0.018, icon: "🥾" },
-    { name: "Jadeheart Pendant", tier: "Common", description: "A small jade charm that steadies the pulse.", strength: 0, vitality: 3, dodge: 0, lifespan: 1, sellPrice: 22, marketPrice: 1200, dropChance: 0.016, icon: "📿" },
-    { name: "Ironroot Bracers", tier: "Common", description: "Bracers reinforced with ironwood.", strength: 3, vitality: 1, dodge: 0, lifespan: 0, sellPrice: 25, marketPrice: 1500, dropChance: 0.014, icon: "🛡️" },
-    { name: "Moonlit Bead", tier: "Uncommon", description: "A bead holding a trace of moon qi.", strength: 1, vitality: 4, dodge: 0.02, lifespan: 1, sellPrice: 35, marketPrice: 4800, dropChance: 0.012, icon: "🔮" },
-    { name: "Stormscale Charm", tier: "Uncommon", description: "A scale that hums softly with thunder.", strength: 5, vitality: 0, dodge: 0.025, lifespan: 0, sellPrice: 40, marketPrice: 6500, dropChance: 0.01, icon: "⚡" },
-    { name: "Azure Crane Feather", tier: "Rare", description: "A feather treasured by traveling cultivators.", strength: 7, vitality: 4, dodge: 0.03, lifespan: 2, sellPrice: 70, marketPrice: 28000, dropChance: 0.008, icon: "🪶" },
-    { name: "Void Silk Cloak", tier: "Rare", description: "Silk that blurs its wearer at the edges.", strength: 3, vitality: 5, dodge: 0.06, lifespan: 0, sellPrice: 85, marketPrice: 42000, dropChance: 0.007, icon: "🧥" },
-    { name: "Dragonbone Ring", tier: "Epic", description: "A ring carved from ancient dragonbone.", strength: 18, vitality: 8, dodge: 0.02, lifespan: 2, sellPrice: 120, marketPrice: 240000, dropChance: 0.005, icon: "💍" },
-    { name: "Golden Core Gauntlet", tier: "Epic", description: "A heavy gauntlet filled with condensed qi.", strength: 25, vitality: 5, dodge: 0, lifespan: 1, sellPrice: 150, marketPrice: 380000, dropChance: 0.004, icon: "🥊" },
-    { name: "Celestial Lotus Robe", tier: "Legendary", description: "A robe patterned with a celestial lotus.", strength: 15, vitality: 35, dodge: 0.05, lifespan: 8, sellPrice: 220, marketPrice: 2400000, dropChance: 0.002, icon: "👘" },
-    { name: "Eternal Jade Seal", tier: "Legendary", description: "An ageless seal etched with immortal script.", strength: 30, vitality: 45, dodge: 0.03, lifespan: 12, sellPrice: 280, marketPrice: 4200000, dropChance: 0.0015, icon: "🪷" },
-    { name: "Heavenly Sword Fragment", tier: "Mythical", description: "A fragment of a blade said to split the heavens.", strength: 110, vitality: 25, dodge: 0.04, lifespan: 6, sellPrice: 500, marketPrice: 28000000, dropChance: 0.001, icon: "☀️" },
-    { name: "Worldroot Core", tier: "Mythical", description: "A seed of the root that binds the realms.", strength: 55, vitality: 100, dodge: 0.06, lifespan: 25, sellPrice: 650, marketPrice: 42000000, dropChance: 0.001, icon: "🌱" }
+    { name: "Cloudstep Boots", tier: "Common", description: "Light boots woven for swift movement.", strength: 0, vitality: 1, dodge: 0.02, lifespan: 0, sellPrice: 18, marketPrice: 900, dropChance: 0.018, icon: "shoe-prints" },
+    { name: "Jadeheart Pendant", tier: "Common", description: "A small jade charm that steadies the pulse.", strength: 0, vitality: 3, dodge: 0, lifespan: 1, sellPrice: 22, marketPrice: 1200, dropChance: 0.016, icon: "gem" },
+    { name: "Ironroot Bracers", tier: "Common", description: "Bracers reinforced with ironwood.", strength: 3, vitality: 1, dodge: 0, lifespan: 0, sellPrice: 25, marketPrice: 1500, dropChance: 0.014, icon: "shield-halved" },
+    { name: "Moonlit Bead", tier: "Uncommon", description: "A bead holding a trace of moon qi.", strength: 1, vitality: 4, dodge: 0.02, lifespan: 1, sellPrice: 35, marketPrice: 4800, dropChance: 0.012, icon: "circle-dot" },
+    { name: "Stormscale Charm", tier: "Uncommon", description: "A scale that hums softly with thunder.", strength: 5, vitality: 0, dodge: 0.025, lifespan: 0, sellPrice: 40, marketPrice: 6500, dropChance: 0.01, icon: "bolt" },
+    { name: "Azure Crane Feather", tier: "Rare", description: "A feather treasured by traveling cultivators.", strength: 7, vitality: 4, dodge: 0.03, lifespan: 2, sellPrice: 70, marketPrice: 28000, dropChance: 0.008, icon: "feather" },
+    { name: "Void Silk Cloak", tier: "Rare", description: "Silk that blurs its wearer at the edges.", strength: 3, vitality: 5, dodge: 0.06, lifespan: 0, sellPrice: 85, marketPrice: 42000, dropChance: 0.007, icon: "user-ninja" },
+    { name: "Dragonbone Ring", tier: "Epic", description: "A ring carved from ancient dragonbone.", strength: 18, vitality: 8, dodge: 0.02, lifespan: 2, sellPrice: 120, marketPrice: 240000, dropChance: 0.005, icon: "ring" },
+    { name: "Golden Core Gauntlet", tier: "Epic", description: "A heavy gauntlet filled with condensed qi.", strength: 25, vitality: 5, dodge: 0, lifespan: 1, sellPrice: 150, marketPrice: 380000, dropChance: 0.004, icon: "boxing-glove" },
+    { name: "Celestial Lotus Robe", tier: "Legendary", description: "A robe patterned with a celestial lotus.", strength: 15, vitality: 35, dodge: 0.05, lifespan: 8, sellPrice: 220, marketPrice: 2400000, dropChance: 0.002, icon: "shirt" },
+    { name: "Eternal Jade Seal", tier: "Legendary", description: "An ageless seal etched with immortal script.", strength: 30, vitality: 45, dodge: 0.03, lifespan: 12, sellPrice: 280, marketPrice: 4200000, dropChance: 0.0015, icon: "stamp" },
+    { name: "Heavenly Sword Fragment", tier: "Mythical", description: "A fragment of a blade said to split the heavens.", strength: 110, vitality: 25, dodge: 0.04, lifespan: 6, sellPrice: 500, marketPrice: 28000000, dropChance: 0.001, icon: "sun" },
+    { name: "Worldroot Core", tier: "Mythical", description: "A seed of the root that binds the realms.", strength: 55, vitality: 100, dodge: 0.06, lifespan: 25, sellPrice: 650, marketPrice: 42000000, dropChance: 0.001, icon: "seedling" }
 ];
 
 const enemyData = [

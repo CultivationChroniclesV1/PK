@@ -3,11 +3,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <link rel="icon" href="data:,">
-    <link rel="stylesheet" type="text/css" href="css/fontawesome-hunt.css">
+    <link rel="stylesheet" type="text/css" href="css/fontawesome-icons.css">
     <link rel="stylesheet" type="text/css" href="css/styles.css">
     <link rel="stylesheet" type="text/css" href="css/dark.css">
     <meta name="theme-color" content="#111a18">
-    <title>Cultivation Chronicles</title>
+    <title>Cultivation Rebirth</title>
 </head>
 <body id="body" class="dark cultivation-app">
     <div class="w3-margin game-shell">
@@ -15,7 +15,7 @@
             <div class="sect-mark" aria-hidden="true">✦</div>
             <div class="sect-title">
                 <p class="eyebrow">A LIFE OF CULTIVATION</p>
-                <h1>Cultivation Chronicles</h1>
+                <h1>Cultivation Rebirth</h1>
                 <p class="sect-subtitle">Walk the mortal path. Refine your qi. Seek the Dao.</p>
             </div>
             <div class="realm-card" aria-live="polite">
@@ -139,7 +139,7 @@
             <div class="panel w3-margin-left tab-bar">
                 <div class="w3-button w3-bar-item tabButton" id="jobTabButton" onClick="setTab(this, 'jobs')">Job</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'skills')">Paths</div>
-                <button class="w3-button w3-bar-item tabButton" id="huntTabButton" type="button" onClick="setTab(this, 'hunting')">Hunt</button>
+                <button class="w3-button w3-bar-item tabButton hidden" id="miscTabButton" type="button" onClick="setTab(this, 'hunting')">Misc</button>
                 <div class="w3-button w3-bar-item tabButton" id="shopTabButton" onClick="setTab(this, 'shop')">Market</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'chronicle')">Logs</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'settings')" style="float: right">Settings</div>
@@ -263,17 +263,27 @@
                 </div>
 
                 <div class="tab" id="hunting">
-                    <h2>Hunting Grounds</h2>
-                    <p class="muted">Select a beast once to hunt automatically. Combat health is separate from lifespan.</p>
-                    <div class="hunt-player-status">
-                        <span>Health <b id="huntHealthDisplay">100 / 100</b></span>
-                        <button id="recoverButton" class="w3-button hidden" type="button" onClick="recoverFromHunt()">Recover</button>
-                    </div>
-                    <div class="hunt-timer" aria-live="polite">
-                        <span id="huntTimer">Choose a beast to begin an auto-hunt.</span>
-                        <div class="hunt-progress-track"><span id="huntProgress"></span></div>
-                    </div>
-                    <div id="huntList" class="hunt-list"></div>
+                    <section id="miscAutomationPanel" class="misc-automation-panel hidden" aria-label="Automation">
+                        <h2>Automation</h2>
+                        <p class="muted">Optional routines unlock as your cultivation advances.</p>
+                        <div id="settingsAutomation" class="hidden">
+                            <label class="auto-toggle"><input type="checkbox" id="autoPromote"><span>Automatically promote to the next eligible job</span></label>
+                            <label class="auto-toggle"><input type="checkbox" id="autoLearn"><span>Automatically train the lowest-level Dao practice</span></label>
+                        </div>
+                        <label id="autoRecoverSettingWrap" class="auto-toggle hidden"><input type="checkbox" id="autoRecoverSetting"><span>Automatically recover health after defeat</span></label>
+                    </section>
+                    <section id="huntingGrounds" class="hidden" aria-label="Hunting grounds">
+                        <h2>Hunting Grounds</h2>
+                        <p class="muted">Choose a beast to hunt automatically. Combat health is separate from lifespan.</p>
+                        <div id="huntRecovery" class="hunt-player-status hidden">
+                            <button id="recoverButton" class="w3-button" type="button" onClick="recoverFromHunt()">Recover</button>
+                        </div>
+                        <div class="hunt-timer" aria-live="polite">
+                            <span id="huntTimer">Choose a beast to begin an auto-hunt.</span>
+                            <div class="hunt-progress-track"><span id="huntProgress"></span></div>
+                        </div>
+                        <div id="huntList" class="hunt-list"></div>
+                    </section>
                 </div>
 
                 <div class="tab" id="inventory">
@@ -338,18 +348,6 @@
                 <div class="tab" id="settings">
                     <ul>
                         <li>
-                            <h2>Automation</h2>
-                            <p>Job promotion and Dao practice training can be automated independently.</p>
-                            <div id="settingsAutomation">
-                                <label class="auto-toggle"><input type="checkbox" id="autoPromote"><span>Automatically promote to the next eligible job</span></label>
-                                <label class="auto-toggle"><input type="checkbox" id="autoLearn"><span>Automatically train the lowest-level Dao practice</span></label>
-                            </div>
-                        </li>
-                        <li>
-                            <h2>Hunting</h2>
-                            <label class="auto-toggle"><input type="checkbox" id="autoRecoverSetting"><span>Automatically recover health after defeat</span></label>
-                        </li>
-                        <li>
                             <h2>Spirit archive · Base64 save code</h2>
                             <p>Backups are encoded JSON save states. The game itself autosaves only to this browser’s IndexedDB.</p>
                             <textarea id="saveCode" rows="5" spellcheck="false" autocomplete="off" placeholder="Generate a code or paste a save code here"></textarea>
@@ -374,6 +372,10 @@
             </div>
         </main>
     </div>
+    <dialog id="marketItemDetailsDialog" class="market-item-details-dialog" aria-labelledby="marketItemDetailsTitle">
+        <button class="dialog-close" type="button" aria-label="Close item details" onclick="document.getElementById('marketItemDetailsDialog').close()">×</button>
+        <div id="marketItemDetailsContent"></div>
+    </dialog>
     <p id="saveStatus" class="sr-only" role="status" aria-live="polite"></p>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>
