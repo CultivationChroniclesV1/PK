@@ -16,13 +16,13 @@ The responsive interface supports portrait and landscape mobile screens, with an
 
 ## Cultivation and combat
 
-Dao arts and meditation generate qi for the current stage. Each realm has 12 stages; breakthrough attempts happen automatically at stage 12 and succeed 65% of the time. Success grants seven lifespan years; a failed tribulation drops three stages (minimum stage 1) and shortens the lifespan limit by three years. Realm-gated path progress appears in the Foundational Dao, Body & Sword Arts, and Qi & Longevity tables. Story Log records major events and breakthroughs, while Battle Log records hunt victories, defeats, spirit-stone rewards, and item drops.
+Dao arts and meditation generate qi for the current stage. Qi/day is based on Meditation level and the selected skill's level and Qi bonus. Each realm has 12 stages; each stage gained adds two lifespan years. Breakthrough attempts happen automatically at stage 12 and succeed 65% of the time. Success grants seven additional lifespan years; a failed tribulation drops three stages (minimum stage 1) and shortens the lifespan limit by three years. Realm-gated path progress appears in the Foundational Dao, Body & Sword Arts, and Qi & Longevity tables. Story Log records major events and breakthroughs, while Battle Log records hunt victories, defeats, spirit-stone rewards, and item drops.
 
 Hunt appears once the first beast's realm, stage, and strength requirements are met. Selecting a beast starts an automatic hunt cycle; each battle takes longer for stronger enemies, and combat health persists between fights. Defeat stops the hunt until recovery. Item drops are individually below 2.5%, and duplicate loot can be sold automatically. Inventory also supports manual item sales. Realm-gated cultivation Paths replace the old purchased path upgrades and grant a qi bonus while selected.
 
 The Spirit Market has separate equipment and rotating Items panes. Items are offered once per refresh cycle, refresh hourly, and use Common-to-Mythical tiers with higher prices for stronger treasures. The Story and Battle Logs appear side by side on desktop and switch between views on mobile. On phones, the game follows the device orientation without forcing a rotated screen; the fullscreen control requests landscape orientation when the browser supports it. Task tables support both vertical and horizontal scrolling.
 
-The status-panel Insight value is the combined level of Meditation and Concentration; it is informational and does not grant a separate bonus. Cultivation focus is a different multiplier for practice gain, based on Meditation and the active residence and Butler effects.
+The status-panel Insight value is the combined level of Meditation and Concentration; it is informational and does not grant a separate bonus. Meditation contributes to Qi/day and the practice multiplier, while Concentration boosts skill practice. The practice multiplier increases job and skill XP, not Qi directly; selected Qi paths separately increase Qi/day. Job rows show spirit-stone income and XP gained per day as distinct values, while skill rows show their effect and XP gained.
 
 ## Save states
 
