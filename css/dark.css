@@ -10,16 +10,18 @@
     --jade-deep: #6b9b70;
     --gold: #8d6a25;
     --red: #a64b3f;
-    --shadow: 0 10px 24px rgb(65 48 19 / 12%);
+    --scroll-rail: #70583c;
+    --scroll-cap: #a88349;
+    --scroll-edge: rgb(141 106 37 / 42%);
+    --shadow: 0 2px 0 rgb(65 48 19 / 12%);
     color: var(--ink);
     background:
-        radial-gradient(ellipse at 75% 0%, rgb(183 163 106 / 18%), transparent 45%),
-        linear-gradient(145deg, #e7deca, #f3ecd9 58%, #e0d4bc);
+        linear-gradient(135deg, #e6decb, #f3ecd9 58%, #e0d4bc);
 }
 
 .cultivation-app:not(.dark) .cultivation-header {
     border-color: #b89a5a;
-    background: linear-gradient(105deg, #e1d3b2, #efe5ce 58%, #ddd0b2);
+    background: linear-gradient(105deg, #e3d8bf, #f2ead8 62%, #e4dac3);
 }
 
 .cultivation-app:not(.dark) .sect-title h1,
@@ -37,18 +39,50 @@
     background: #d3c7ac;
 }
 
-.cultivation-app:not(.dark) .panel {
-    background: linear-gradient(155deg, var(--panel-raised), var(--panel));
+.cultivation-app:not(.dark) .sidebar-panel,
+.cultivation-app:not(.dark) .content-panel {
+    background:
+        linear-gradient(90deg, var(--scroll-cap) 0 9px, var(--scroll-rail) 9px calc(100% - 9px), var(--scroll-cap) calc(100% - 9px)) top / 100% 7px no-repeat,
+        linear-gradient(90deg, var(--scroll-cap) 0 9px, var(--scroll-rail) 9px calc(100% - 9px), var(--scroll-cap) calc(100% - 9px)) bottom / 100% 7px no-repeat,
+        linear-gradient(155deg, #f8f2e3, #efe7d4);
+}
+
+.cultivation-app:not(.dark) .cultivation-header,
+.cultivation-app:not(.dark) .tab-bar {
+    border-color: var(--scroll-edge);
+}
+
+.cultivation-app:not(.dark) .tab-bar {
+    background: #f0e9d8;
 }
 
 .cultivation-app:not(.dark) .w3-button {
-    color: #342d21;
-    background: linear-gradient(180deg, #eee1bf, #dfd0a6);
+    border-color: #b7a67f;
+    color: var(--ink);
+    background: #e8dfcb;
+}
+
+.cultivation-app:not(.dark) .w3-button:hover {
+    background-color: #e0d4bb;
 }
 
 .cultivation-app:not(.dark) .w3-blue-gray,
 .cultivation-app:not(.dark) .tabButton.w3-blue-gray {
-    background: linear-gradient(180deg, #d6e0cb, #c0d0b9);
+    border-color: var(--gold);
+    color: #59451d;
+    background: #e6dcc2;
+}
+
+.cultivation-app:not(.dark) .age-card {
+    background: transparent;
+}
+
+.cultivation-app:not(.dark) .treasury-balance {
+    border-color: var(--line);
+}
+
+.cultivation-app:not(.dark) .panel {
+    background: var(--panel);
 }
 
 .cultivation-app:not(.dark) .w3-red {
@@ -63,7 +97,7 @@
 
 .cultivation-app:not(.dark) .w3-table .headerRow th {
     color: #fff7e2 !important;
-    background: linear-gradient(90deg, #648265, #47664e) !important;
+    background: #55725a !important;
 }
 
 .cultivation-app:not(.dark) .w3-table tr:hover td {
@@ -73,6 +107,12 @@
 .cultivation-app:not(.dark) .item-button {
     color: var(--ink);
     background: #e8dfca;
+}
+
+.cultivation-app:not(.dark) .market-item-card,
+.cultivation-app:not(.dark) .story-list li,
+.cultivation-app:not(.dark) .settings-list li {
+    background: rgb(255 255 255 / 32%);
 }
 
 .cultivation-app:not(.dark) .tooltip .tooltipText {
