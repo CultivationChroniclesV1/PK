@@ -53,6 +53,7 @@ const saveRecordKey = "main-save"
 const saveFormatName = "cultivation-chronicles-save"
 const saveFormatVersion = 1
 const marketRefreshInterval = 60 * 60 * 1000
+const mobileLayoutQuery = "(max-width: 760px), (orientation: landscape) and (max-height: 500px) and (max-width: 1100px)"
 
 let saveDatabasePromise
 let saveBlocked = false
@@ -576,7 +577,7 @@ function showLog(type) {
     const storyPanel = document.getElementById("storyLogPanel")
     const battlePanel = document.getElementById("battleLogPanel")
     const isStory = type === "story"
-    const mobile = window.matchMedia("(max-width: 760px)").matches
+    const mobile = window.matchMedia(mobileLayoutQuery).matches
     storyPanel.classList.toggle("hidden", mobile && !isStory)
     battlePanel.classList.toggle("hidden", mobile && isStory)
     document.querySelectorAll(".log-tab-button").forEach((button, index) => {
@@ -1112,7 +1113,7 @@ function createHeaderRow(templates, categoryType, categoryName) {
 }
 
 function updateResponsiveTableLabels() {
-    const mobile = window.matchMedia("(max-width: 760px)").matches
+    const mobile = window.matchMedia(mobileLayoutQuery).matches
     document.querySelectorAll(".w3-table th[data-desktop-label]").forEach(header => {
         header.textContent = mobile ? header.dataset.mobileLabel : header.dataset.desktopLabel
     })
@@ -2126,7 +2127,7 @@ function showToast(message, isError = false) {
 }
 
 function configureSettingsAutomation() {
-    if (window.matchMedia("(max-width: 760px)").matches) {
+    if (window.matchMedia(mobileLayoutQuery).matches) {
         showToast("Auto-promote and auto-cultivate are now available in Settings.")
     }
 }
@@ -2137,7 +2138,7 @@ function configureResponsiveLayout() {
     const realmCard = document.querySelector(".realm-card")
     const moveRealmCard = () => {
         updateResponsiveTableLabels()
-        if (window.matchMedia("(max-width: 760px)").matches) {
+        if (window.matchMedia(mobileLayoutQuery).matches) {
             status.insertBefore(realmCard, status.querySelector(".mobile-attributes"))
         } else {
             header.appendChild(realmCard)
@@ -2346,20 +2347,37 @@ async function toggleFullscreen() {
     try {
         if (!document.fullscreenElement) {
             if (!document.documentElement.requestFullscreen) {
-                throw new Error("Fullscreen is unavailable in this browser; the layout will still fit the screen.")
+                throw new Error("Fullscreen is unavailable in this browser.")
             }
             await document.documentElement.requestFullscreen()
+            if (window.matchMedia("(max-width: 1100px)").matches) {
+                if (typeof screen.orientation?.lock === "function") {
+                    try {
+                        await screen.orientation.lock("landscape")
+                    } catch {
+                        showToast("Fullscreen is on. Rotate your phone to landscape if it did not rotate automatically.")
+                    }
+                } else {
+                    showToast("Fullscreen is on. Rotate your phone to landscape to use the wide layout.")
+                }
+            }
         } else {
             await document.exitFullscreen()
         }
-        document.querySelector("[onclick='toggleFullscreen()']").textContent =
-            document.fullscreenElement ? "Exit fullscreen" : "Enter fullscreen / fit screen"
     } catch (error) {
         reportSaveError("change display mode", error)
     }
 }
 
 //Init
+
+document.addEventListener("fullscreenchange", () => {
+    const fullscreenButton = document.getElementById("fullscreenButton")
+    if (fullscreenButton) {
+        fullscreenButton.textContent = document.fullscreenElement ? "Exit fullscreen" : "Fullscreen · landscape"
+    }
+    if (!document.fullscreenElement) screen.orientation?.unlock?.()
+})
 
 createAllRows(jobCategories, "jobTable")
 createAllRows(skillCategories, "skillTable")

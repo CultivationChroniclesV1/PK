@@ -720,6 +720,30 @@ input[type="checkbox"] {
     -webkit-overflow-scrolling: touch;
 }
 
+.table-scroll::-webkit-scrollbar,
+.sidebar-panel::-webkit-scrollbar,
+.content-panel::-webkit-scrollbar,
+.tab-bar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+.table-scroll::-webkit-scrollbar-thumb,
+.sidebar-panel::-webkit-scrollbar-thumb,
+.content-panel::-webkit-scrollbar-thumb,
+.tab-bar::-webkit-scrollbar-thumb {
+    border: 1px solid var(--panel-deep);
+    border-radius: 6px;
+    background: var(--jade-deep);
+}
+
+.table-scroll::-webkit-scrollbar-track,
+.sidebar-panel::-webkit-scrollbar-track,
+.content-panel::-webkit-scrollbar-track,
+.tab-bar::-webkit-scrollbar-track {
+    background: transparent;
+}
+
 .table-scroll .w3-table {
     width: max(100%, 680px);
 }
@@ -991,6 +1015,12 @@ textarea:focus-visible {
 @media (max-width: 700px) {
     .log-tabs {
         display: flex;
+    }
+
+    .market-switch-button,
+    .log-tab-button {
+        min-height: 34px;
+        flex: 1;
     }
 
     .hunt-list,
@@ -1721,21 +1751,268 @@ textarea:focus-visible {
     }
 }
 
-@media (max-width: 760px) and (orientation: landscape) {
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 1100px) {
+    html,
+    body {
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .cultivation-app.dark {
+        --ink: #f0ead8;
+        --muted: #bac3ad;
+        --panel: #18251f;
+        --panel-raised: #26372e;
+        --panel-deep: #101914;
+        --line: #566a59;
+        --jade: #9ed5a5;
+        --jade-deep: #4b8e63;
+        --gold: #e4c879;
+        --shadow: 0 8px 22px rgb(0 0 0 / 28%);
+    }
+
+    .cultivation-app:not(.dark) .game-shell {
+        background:
+            radial-gradient(ellipse at 86% 8%, rgb(183 163 106 / 18%), transparent 42%),
+            linear-gradient(145deg, #e6decb, #f3ecd9 58%, #e1d6c1);
+    }
+
+    .game-shell {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        width: 100%;
+        height: 100dvh;
+        min-height: 0;
+        grid-template-columns: minmax(150px, 23vw) minmax(0, 1fr);
+        grid-template-rows: minmax(82px, 22dvh) minmax(0, 1fr);
+        gap: 8px;
+        padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+        overflow: hidden;
+        background:
+            radial-gradient(ellipse at 86% 8%, rgb(104 145 100 / 13%), transparent 42%),
+            linear-gradient(145deg, #101a16, #19251f 58%, #111a16);
+    }
+
+    .cultivation-header {
+        display: none;
+    }
+
     .mobile-status {
-        grid-template-columns: minmax(105px, 0.7fr) minmax(125px, 0.8fr) minmax(190px, 1.5fr);
+        display: grid;
+        min-width: 0;
+        min-height: 0;
+        grid-column: 1 / -1;
+        grid-row: 1;
+        grid-template-columns: minmax(125px, 0.72fr) minmax(0, 1.28fr);
+        grid-template-rows: 1fr auto;
+        grid-template-areas: "age realm" "actions realm";
+        align-items: stretch;
+        gap: 4px 10px;
+        padding: 8px 10px;
+        border: 1px solid rgb(228 200 121 / 38%);
+        border-radius: 12px;
+        background:
+            linear-gradient(110deg, rgb(55 78 61 / 75%), rgb(25 41 33 / 95%) 44%, rgb(17 29 23 / 98%)),
+            var(--panel);
+        box-shadow: var(--shadow);
+    }
+
+    .cultivation-app:not(.dark) .mobile-status {
+        background: linear-gradient(110deg, #e4d7b8, #f5eedf 52%, #e8dfcb);
+    }
+
+    .mobile-age {
+        grid-area: age;
+        align-content: center;
+        gap: 1px;
+    }
+
+    .mobile-age strong {
+        font-size: clamp(23px, 5.5dvh, 32px);
+    }
+
+    .mobile-age .muted {
+        font-size: 10px;
+    }
+
+    .mobile-actions {
+        grid-area: actions;
+        display: flex;
+        min-width: 0;
         align-items: center;
+        gap: 8px;
     }
 
-    .realm-card {
-        grid-column: auto;
+    .mobile-control-buttons {
+        width: min(100%, 220px);
+        gap: 6px;
     }
 
+    .mobile-control-buttons .w3-button {
+        min-height: 32px;
+        padding: 4px 8px;
+    }
+
+    .mobile-focus,
     .mobile-attributes {
         display: none;
     }
 
+    .mobile-status > .realm-card {
+        display: flex;
+        min-width: 0;
+        grid-area: realm;
+        grid-column: auto;
+        flex-direction: column;
+        justify-content: center;
+        gap: 3px;
+        padding: 7px 10px;
+        border-color: rgb(158 213 165 / 34%);
+        border-radius: 9px;
+        background: rgb(8 17 13 / 34%);
+    }
+
+    .cultivation-app:not(.dark) .mobile-status > .realm-card {
+        background: rgb(255 255 255 / 35%);
+    }
+
+    .realm-card-top {
+        font-size: 17px;
+    }
+
+    .realm-progress {
+        width: 100%;
+        margin: 3px 0;
+    }
+
+    .realm-stats {
+        font-size: 11px;
+    }
+
+    .realm-stats b {
+        font-size: 12px;
+    }
+
+    .realm-seal,
+    .realm-note {
+        display: none;
+    }
+
+    .game-layout {
+        display: grid;
+        min-width: 0;
+        min-height: 0;
+        grid-column: 1 / -1;
+        grid-row: 2;
+        grid-template-columns: minmax(150px, 23vw) minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+        grid-template-areas: "sidebar tabs" "sidebar content";
+        gap: 8px;
+    }
+
+    .sidebar-panel {
+        display: block;
+        min-width: 0;
+        padding: 9px;
+        overflow: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: var(--jade-deep) transparent;
+        touch-action: pan-y;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .sidebar-panel .age-card,
+    .sidebar-panel .sidebar-actions {
+        display: none;
+    }
+
+    .sidebar-panel .muted,
+    .sidebar-panel .economy-list {
+        font-size: 11px;
+    }
+
+    .treasury-balance {
+        margin-top: 2px;
+        font-size: clamp(15px, 2.8vw, 21px);
+        overflow-wrap: anywhere;
+    }
+
+    .tab-bar {
+        min-width: 0;
+        min-height: 42px;
+        overflow-x: auto;
+        overscroll-behavior-inline: contain;
+        scrollbar-width: thin;
+        scrollbar-color: var(--jade-deep) transparent;
+        touch-action: pan-x;
+    }
+
+    .w3-bar-item {
+        min-width: 58px;
+        min-height: 34px;
+        padding: 4px 8px;
+        font-size: 10px;
+    }
+
+    .content-panel {
+        min-width: 0;
+        min-height: 0;
+        padding: 8px;
+        overflow: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: var(--jade-deep) transparent;
+        touch-action: pan-x pan-y;
+        -webkit-overflow-scrolling: touch;
+    }
+
     .table-scroll {
-        max-height: 58dvh;
+        max-height: 100%;
+        overflow: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: var(--jade-deep) transparent;
+        touch-action: pan-x pan-y;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .w3-table {
+        font-size: clamp(11px, 1.35vw, 13px);
+    }
+
+    .w3-table th,
+    .w3-table td {
+        padding: 6px 7px;
+    }
+
+    .w3-table th {
+        font-size: clamp(10px, 1.2vw, 12px);
+    }
+
+    .market-switch {
+        display: flex !important;
+    }
+
+    .log-tabs {
+        display: flex;
+    }
+
+    .market-layout {
+        display: block;
+    }
+
+    .market-layout .market-pane.hidden,
+    #chronicle .log-column.hidden {
+        display: none !important;
+    }
+
+    #chronicle.tab-active {
+        display: block;
+        height: 100%;
+        overflow: auto;
     }
 }
