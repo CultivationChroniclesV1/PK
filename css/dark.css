@@ -41,10 +41,7 @@
 
 .cultivation-app:not(.dark) .sidebar-panel,
 .cultivation-app:not(.dark) .content-panel {
-    background:
-        linear-gradient(90deg, var(--scroll-cap) 0 9px, var(--scroll-rail) 9px calc(100% - 9px), var(--scroll-cap) calc(100% - 9px)) top / 100% 7px no-repeat,
-        linear-gradient(90deg, var(--scroll-cap) 0 9px, var(--scroll-rail) 9px calc(100% - 9px), var(--scroll-cap) calc(100% - 9px)) bottom / 100% 7px no-repeat,
-        linear-gradient(155deg, #f8f2e3, #efe7d4);
+    background: linear-gradient(155deg, #f8f2e3, #efe7d4);
 }
 
 .cultivation-app:not(.dark) .cultivation-header,
