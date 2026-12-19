@@ -12,7 +12,7 @@ python3 -m http.server 8000
 
 Open `http://localhost:8000`. IndexedDB requires a browser origin, so serve the directory rather than opening `index.html` directly.
 
-The responsive interface supports portrait and landscape mobile screens, with an optional fullscreen landscape mode on phones. Icons use emoji and the game has no package dependencies.
+The responsive interface supports portrait and landscape mobile screens, with an optional fullscreen landscape mode on phones. Hunt creatures use the locally bundled Font Awesome Free 7.3.1 solid webfont; its license is included in `assets/fontawesome/LICENSE.txt`. Market treasure icons use emoji.
 
 ## Cultivation and combat
 

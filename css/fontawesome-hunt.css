@@ -1,0 +1,31 @@
+/* Font Awesome Free 7.3.1; see assets/fontawesome/LICENSE.txt. */
+@font-face {
+    font-family: "Font Awesome 7 Free";
+    font-style: normal;
+    font-weight: 900;
+    font-display: swap;
+    src: url("../assets/fontawesome/webfonts/fa-solid-900.woff2") format("woff2");
+}
+
+.fa-solid {
+    display: inline-block;
+    font-family: "Font Awesome 7 Free";
+    font-style: normal;
+    font-weight: 900;
+    line-height: 1;
+    text-rendering: auto;
+}
+
+.fa-solid::before {
+    content: var(--fa, "");
+}
+
+.fa-paw { --fa: "\f1b0"; }
+.fa-piggy-bank { --fa: "\f4d3"; }
+.fa-crow { --fa: "\f520"; }
+.fa-horse-head { --fa: "\f7ab"; }
+.fa-staff-snake { --fa: "\e579"; }
+.fa-dragon { --fa: "\f6d5"; }
+.fa-spider { --fa: "\f717"; }
+.fa-kiwi-bird { --fa: "\f535"; }
+.fa-horse { --fa: "\f6f0"; }
