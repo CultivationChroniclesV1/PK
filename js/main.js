@@ -54,9 +54,11 @@ const saveFormatName = "cultivation-chronicles-save"
 const saveFormatVersion = 1
 const marketRefreshInterval = 60 * 60 * 1000
 const mobileLayoutQuery = "(max-width: 760px), (orientation: landscape) and (max-height: 500px) and (max-width: 1100px)"
+const landscapeMobileQuery = "(orientation: landscape) and (max-height: 500px) and (max-width: 1100px)"
 
 let saveDatabasePromise
 let saveBlocked = false
+let logSaveScheduled = false
 let lastUiUpdate = 0
 let activeHuntStartedAt = 0
 let huntPausedAt = null
@@ -565,12 +567,23 @@ function addStoryEntry(message, shouldRender = true) {
     gameData.storyLog.unshift({year: daysToYears(gameData.days), message})
     gameData.storyLog.length = Math.min(gameData.storyLog.length, 100)
     if (shouldRender) renderLogs()
+    persistLogsSoon()
 }
 
 function addBattleEntry(result) {
     gameData.battleLog.unshift(result)
     gameData.battleLog.length = Math.min(gameData.battleLog.length, 100)
     renderLogs()
+    persistLogsSoon()
+}
+
+function persistLogsSoon() {
+    if (logSaveScheduled) return
+    logSaveScheduled = true
+    queueMicrotask(() => {
+        logSaveScheduled = false
+        saveGameData()
+    })
 }
 
 function showLog(type) {
@@ -1328,6 +1341,7 @@ function updateText() {
     document.getElementById("dodgeDisplay").textContent = Math.round(attributes.dodge * 100) + "%"
     document.getElementById("healthDisplay").textContent = `${format(gameData.playerHp)} / ${format(attributes.maxHealth)}`
     document.getElementById("mobileAgeDisplay").textContent = daysToYears(gameData.days)
+    document.getElementById("mobileAgeShortDisplay").textContent = daysToYears(gameData.days)
     document.getElementById("mobileDayDisplay").textContent = getDay()
     document.getElementById("mobileLifespanDisplay").textContent = daysToYears(getLifespan())
     document.getElementById("mobileFocusDisplay").textContent = "x" + getCultivationFocus().toFixed(1)
@@ -2136,12 +2150,23 @@ function configureResponsiveLayout() {
     const header = document.querySelector(".cultivation-header")
     const status = document.getElementById("mobileStatus")
     const realmCard = document.querySelector(".realm-card")
+    const sidebar = document.querySelector(".sidebar-panel")
+    const mobileAge = status.querySelector(".mobile-age")
+    const mobileActions = status.querySelector(".mobile-actions")
     const moveRealmCard = () => {
         updateResponsiveTableLabels()
-        if (window.matchMedia(mobileLayoutQuery).matches) {
-            status.insertBefore(realmCard, status.querySelector(".mobile-attributes"))
+        if (window.matchMedia(landscapeMobileQuery).matches) {
+            sidebar.insertBefore(realmCard, sidebar.firstChild)
+            sidebar.insertBefore(mobileAge, realmCard.nextSibling)
+            sidebar.insertBefore(mobileActions, mobileAge.nextSibling)
+            status.classList.add("landscape-status-hidden")
+        } else if (window.matchMedia("(max-width: 760px)").matches) {
+            status.append(mobileAge, mobileActions, realmCard, status.querySelector(".mobile-attributes"))
+            status.classList.remove("landscape-status-hidden")
         } else {
             header.appendChild(realmCard)
+            status.append(mobileAge, mobileActions, status.querySelector(".mobile-attributes"))
+            status.classList.remove("landscape-status-hidden")
         }
     }
     moveRealmCard()

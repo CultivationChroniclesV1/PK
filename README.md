@@ -22,6 +22,8 @@ Hunt appears once the first beast's realm, stage, and strength requirements are 
 
 The Spirit Market has separate equipment and rotating Items panes. Items are offered once per refresh cycle, refresh hourly, and use Common-to-Mythical tiers with higher prices for stronger treasures. The Story and Battle Logs appear side by side on desktop and switch between views on mobile. On phones, the game follows the device orientation without forcing a rotated screen; the fullscreen control requests landscape orientation when the browser supports it. Task tables support both vertical and horizontal scrolling.
 
+The status-panel Insight value is the combined level of Meditation and Concentration; it is informational and does not grant a separate bonus. Cultivation focus is a different multiplier for practice gain, based on Meditation and the active residence and Butler effects.
+
 ## Save states
 
 Autosaves are stored only in this browser's `cultivation-chronicles` IndexedDB database. The spirit archive in Settings generates and imports a Base64-encoded JSON save code using the `cultivation-chronicles-save` format, version 1. Copy the code to back up or transfer a save. The importer also accepts the original Progress Knight Base64 JSON save shape. Existing IndexedDB saves from earlier game versions are migrated when possible.
