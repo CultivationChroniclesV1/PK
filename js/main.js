@@ -961,8 +961,11 @@ function renderHunting() {
         title.className = "hunt-card-title"
         const icon = document.createElement("span")
         icon.className = "hunt-icon"
-        icon.textContent = enemy.icon
         icon.setAttribute("aria-hidden", "true")
+        const glyph = document.createElement("i")
+        glyph.className = `fa-solid fa-${enemy.icon}`
+        glyph.setAttribute("aria-hidden", "true")
+        icon.appendChild(glyph)
         const enemyName = document.createElement("span")
         enemyName.textContent = enemy.name
         title.append(icon, enemyName)
