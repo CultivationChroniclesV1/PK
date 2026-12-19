@@ -56,10 +56,6 @@
                 <div class="sidebar-actions">
                     <button id="pauseButton" class="w3-button button" onClick="setPause()">Pause</button>
                     <button id="inventoryButton" class="w3-button button" onClick="openPanel('inventory')">Invt</button>
-                    <div id="automation" class="automation-controls">
-                        <label class="auto-toggle"><input type="checkbox" id="autoPromote"><span>Automatically promote to the next eligible job</span></label>
-                        <label class="auto-toggle"><input type="checkbox" id="autoLearn"><span>Automatically train the lowest-level Dao practice</span></label>
-                    </div>
                 </div>
 
                 <div class="treasury-balance" id="coinDisplay">
@@ -145,7 +141,6 @@
                 <div class="w3-button w3-bar-item tabButton" id="huntTabButton" onClick="setTab(this, 'hunting')">Hunt</div>
                 <div class="w3-button w3-bar-item tabButton" id="shopTabButton" onClick="setTab(this, 'shop')">Market</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'chronicle')">Logs</div>
-                <div class="w3-button w3-bar-item tabButton" id="rebirthTabButton" onClick="setTab(this, 'rebirth')">Ascension</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'settings')" style="float: right">Settings</div>
             </div>
 
@@ -351,7 +346,10 @@
                         <li>
                             <h2>Automation</h2>
                             <p>Job promotion and Dao practice training can be automated independently.</p>
-                            <div id="settingsAutomation"></div>
+                            <div id="settingsAutomation">
+                                <label class="auto-toggle"><input type="checkbox" id="autoPromote"><span>Automatically promote to the next eligible job</span></label>
+                                <label class="auto-toggle"><input type="checkbox" id="autoLearn"><span>Automatically train the lowest-level Dao practice</span></label>
+                            </div>
                         </li>
                         <li>
                             <h2>Spirit archive · Base64 save code</h2>

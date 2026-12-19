@@ -546,10 +546,10 @@ function setTab(element, selectedTab) {
     if (selectedTab === "hunting" && !isHuntingUnlocked()) selectedTab = "jobs"
     var tabs = Array.prototype.slice.call(document.getElementsByClassName("tab"))
     tabs.forEach(function(tab) {
-        tab.classList.remove("active")
+        tab.classList.remove("tab-active")
         tab.style.removeProperty("display")
     })
-    document.getElementById(selectedTab).classList.add("active")
+    document.getElementById(selectedTab).classList.add("tab-active")
 
     const activeButton = document.querySelector(`.tabButton[onclick*="'${selectedTab}'"]`)
     var tabButtons = document.getElementsByClassName("tabButton")
@@ -1113,8 +1113,6 @@ function createHeaderRow(templates, categoryType, categoryName) {
             categoryType == jobCategories ? "Spirit stones / day" : "Cultivation effect"
     }
 
-    headerRow.style.backgroundColor = headerRowColors[categoryName]
-    headerRow.style.color = "#ffffff"
     headerRow.classList.add(removeSpaces(categoryName))
     headerRow.classList.add("headerRow")
 
@@ -2131,22 +2129,6 @@ function showToast(message, isError = false) {
 }
 
 function configureSettingsAutomation() {
-    const container = document.getElementById("settingsAutomation")
-    for (const original of [autoPromoteElement, autoLearnElement]) {
-        const label = original.closest("label").cloneNode(true)
-        const input = label.querySelector("input")
-        input.id = `${original.id}Settings`
-        input.checked = original.checked
-        label.querySelector("span").textContent = original.id === "autoPromote"
-            ? "Automatically promote to the next eligible job"
-            : "Automatically train the lowest-level Dao practice"
-        original.addEventListener("change", () => { input.checked = original.checked })
-        input.addEventListener("change", () => {
-            original.checked = input.checked
-            original.dispatchEvent(new Event("change", {bubbles: true}))
-        })
-        container.appendChild(label)
-    }
     if (window.matchMedia("(max-width: 760px)").matches) {
         showToast("Auto-promote and auto-cultivate are now available in Settings.")
     }
@@ -2157,7 +2139,7 @@ function configureResponsiveLayout() {
     const status = document.getElementById("mobileStatus")
     const realmCard = document.querySelector(".realm-card")
     const moveRealmCard = () => {
-        if (window.matchMedia("(max-width: 760px)").matches) {
+        if (window.matchMedia("(max-width: 760px) and (orientation: landscape)").matches) {
             status.insertBefore(realmCard, status.querySelector(".mobile-attributes"))
         } else {
             header.appendChild(realmCard)
@@ -2396,7 +2378,7 @@ gameData.requirements = {
     "Rebirth note 3": new AgeRequirement([document.getElementById("rebirthNote3")], [{requirement: 200}]),
     "Evil info": new EvilRequirement([document.getElementById("evilInfo")], [{requirement: 1}]),
     "Time warping info": new TaskRequirement([document.getElementById("timeWarping")], [{task: "Mage", requirement: 10}]),
-    "Automation": new AgeRequirement([document.getElementById("automation")], [{requirement: 20}]),
+    "Automation": new AgeRequirement([document.getElementById("settingsAutomation")], [{requirement: 20}]),
     "Quick task display": new AgeRequirement([document.getElementById("quickTaskDisplay")], [{requirement: 20}]),
 
     //Common work
