@@ -988,21 +988,6 @@ textarea:focus-visible {
     }
 }
 
-@media (max-width: 700px) and (orientation: landscape) {
-    .game-layout {
-        grid-template-columns: minmax(175px, 25%) minmax(0, 1fr);
-    }
-
-    .w3-table {
-        font-size: 10px;
-    }
-
-    .w3-table th,
-    .w3-table td {
-        padding: 6px 5px;
-    }
-}
-
 @media (max-width: 700px) {
     .log-tabs {
         display: flex;
@@ -1481,11 +1466,12 @@ textarea:focus-visible {
 
     .game-layout {
         display: grid;
+        flex: 1;
         width: 100%;
         min-height: 0;
         min-width: 0;
         grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: auto auto;
+        grid-template-rows: auto minmax(0, 1fr);
         grid-template-areas: "tabs" "content";
         gap: 7px;
     }
@@ -1522,19 +1508,40 @@ textarea:focus-visible {
         overflow: visible;
     }
 
+    .w3-table th,
+    .w3-table td {
+        padding: 6px 4px;
+        white-space: nowrap;
+    }
+
+    .table-scroll {
+        max-height: 65dvh;
+        overflow: auto;
+        overscroll-behavior-inline: contain;
+        touch-action: pan-x pan-y;
+        -webkit-overflow-scrolling: touch;
+    }
+
     #jobTable,
-    #skillTable,
+    #skillTable {
+        width: max-content;
+        min-width: 680px;
+        table-layout: auto;
+    }
+
     #itemTable {
-        min-width: 0;
+        width: 600px;
+        min-width: 600px;
         table-layout: fixed;
     }
 
-    .w3-table th,
-    .w3-table td {
-        min-width: 0;
-        padding: 6px 4px;
+    .w3-table th[data-mobile-label] {
         white-space: normal;
-        overflow-wrap: anywhere;
+        overflow-wrap: normal;
+    }
+
+    .w3-table th[data-mobile-label="Stage progress"] {
+        min-width: 90px;
     }
 
     .item-button {
@@ -1703,149 +1710,32 @@ textarea:focus-visible {
     }
 }
 
-@media (max-width: 760px) and (orientation: portrait) {
-    html,
-    body {
-        width: 100%;
-        height: 100%;
-        min-height: 0;
-        overflow: hidden;
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
     }
+}
 
-    .game-shell {
-        position: fixed;
-        top: 0;
-        left: 100vw;
-        display: grid;
-        width: 100dvh;
-        height: 100vw;
-        min-height: 0;
-        grid-template-rows: auto minmax(0, 1fr);
-        gap: 6px;
-        padding: 6px;
-        overflow: hidden;
-        transform: rotate(90deg);
-        transform-origin: top left;
-    }
-
-    .cultivation-header {
-        display: grid;
-        min-height: 0;
-        grid-template-columns: minmax(0, 1fr);
-        gap: 0;
-        padding: 4px 7px;
-    }
-
-    .sect-mark {
-        display: none;
-    }
-
-    .sect-title {
-        display: none;
+@media (max-width: 760px) and (orientation: landscape) {
+    .mobile-status {
+        grid-template-columns: minmax(105px, 0.7fr) minmax(125px, 0.8fr) minmax(190px, 1.5fr);
+        align-items: center;
     }
 
     .realm-card {
-        grid-column: 1;
-        padding: 4px 7px;
+        grid-column: auto;
     }
 
-    .realm-progress {
-        margin: 3px 0;
-    }
-
-    .realm-seal,
-    .realm-note {
+    .mobile-attributes {
         display: none;
     }
 
-    .game-layout {
-        grid-template-columns: minmax(175px, 24%) minmax(0, 1fr);
-        grid-template-rows: auto minmax(0, 1fr);
-        grid-template-areas:
-            "sidebar tabs"
-            "sidebar content";
-        gap: 6px;
-    }
-
-    .sidebar-panel {
-        display: block;
-        padding: 8px;
-    }
-
-    .tab-bar {
-        min-height: 38px;
-        flex-direction: row;
-        overflow-x: auto;
-        overflow-y: hidden;
-    }
-
-    .w3-bar-item {
-        width: auto;
-        min-width: 54px;
-        min-height: 32px;
-        flex: 1 0 auto;
-        justify-content: center;
-        padding: 4px 6px;
-        font-size: 10px;
-    }
-
-    .content-panel {
-        height: 100%;
-        padding: 8px;
-        overflow: auto;
-    }
-
     .table-scroll {
-        max-width: 100%;
-        overflow-x: auto;
-    }
-
-    #jobTable,
-    #skillTable {
-        width: max-content;
-        min-width: 680px;
-        table-layout: auto;
-    }
-
-    .market-table-scroll #itemTable {
-        width: 600px;
-        min-width: 600px;
-        table-layout: fixed;
-    }
-
-    .w3-table th,
-    .w3-table td {
-        min-width: 76px;
-        padding: 4px 5px;
-        white-space: nowrap;
-    }
-
-    .w3-table th:first-child,
-    .w3-table td:first-child {
-        min-width: 150px;
-    }
-
-    .market-table-scroll #itemTable th:nth-child(1),
-    .market-table-scroll #itemTable td:nth-child(1) {
-        width: 210px;
-        min-width: 210px;
-    }
-
-    .market-table-scroll #itemTable th:nth-child(2),
-    .market-table-scroll #itemTable td:nth-child(2) {
-        width: 70px;
-        min-width: 70px;
-    }
-
-    .market-table-scroll #itemTable th:nth-child(3),
-    .market-table-scroll #itemTable td:nth-child(3) {
-        width: 200px;
-        min-width: 200px;
-    }
-
-    .market-table-scroll #itemTable th:nth-child(4),
-    .market-table-scroll #itemTable td:nth-child(4) {
-        width: 120px;
-        min-width: 120px;
+        max-height: 58dvh;
     }
 }
