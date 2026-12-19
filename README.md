@@ -1,4 +1,4 @@
-# Cultivation Chronicles
+# Cultivation Rebirth
 
 A build-free cultivation idle game made with HTML, CSS, and vanilla JavaScript. It keeps the original age, progression, economy, skill, and rebirth mechanics while presenting them through sect paths, Dao arts, spirit stones, qi, and cultivation realms.
 

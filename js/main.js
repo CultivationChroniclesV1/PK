@@ -2286,7 +2286,7 @@ function configureResponsiveSwitches() {
 }
 
 function reportSaveError(action, error) {
-    console.error(`Cultivation Chronicles could not ${action}:`, error)
+    console.error(`Cultivation Rebirth could not ${action}:`, error)
     const message = error.message || "An unexpected storage error occurred."
     setSaveStatus(`Save error: ${message}`, true)
     showToast(`Save error: ${message}`, true)
@@ -2503,7 +2503,7 @@ gameData.requirements = {
     //Other
     "The Arcane Association": new TaskRequirement(getElementsByClass("The Arcane Association"), [{task: "Concentration", requirement: 200}, {task: "Meditation", requirement: 200}]),
     "Dark magic": new EvilRequirement(getElementsByClass("Dark magic"), [{requirement: 1}]),
-    "Shop": new CoinRequirement([document.getElementById("shopTabButton")], [{requirement: gameData.itemData["Tent"].getExpense() * 50}]),
+    "Shop": new CoinRequirement([document.getElementById("shopTabButton")], [{requirement: 0}]),
     "Rebirth note 0": new AgeRequirement([document.getElementById("rebirthNote0")], [{requirement: 25}]),
     "Rebirth note 1": new AgeRequirement([document.getElementById("rebirthNote1")], [{requirement: 45}]),
     "Rebirth note 2": new AgeRequirement([document.getElementById("rebirthNote2")], [{requirement: 65}]),
