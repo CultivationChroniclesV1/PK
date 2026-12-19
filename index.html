@@ -236,13 +236,11 @@
                 </template>
 
                 <div class="tab" id="jobs">
-                    <table id="jobTable" class="w3-table w3-bordered">
-                    </table>
+                    <div class="table-scroll"><table id="jobTable" class="w3-table w3-bordered"></table></div>
                 </div>
 
                 <div class="tab" id="skills">
-                    <table id="skillTable" class="w3-table w3-bordered">
-                    </table>
+                    <div class="table-scroll"><table id="skillTable" class="w3-table w3-bordered"></table></div>
                 </div>
 
                 <div class="tab" id="shop">
@@ -253,7 +251,7 @@
                     <div class="market-layout">
                         <section id="marketMisc" class="market-pane">
                             <h2>Misc · Attuned treasures</h2>
-                            <table id="itemTable" class="w3-table w3-bordered"></table>
+                            <div class="table-scroll market-table-scroll"><table id="itemTable" class="w3-table w3-bordered"></table></div>
                         </section>
                         <section id="marketItems" class="market-pane">
                             <div class="market-heading">
@@ -277,7 +275,6 @@
                         <div class="hunt-progress-track"><span id="huntProgress"></span></div>
                     </div>
                     <div id="huntList" class="hunt-list"></div>
-                    <button id="autoRecoverButton" class="w3-button auto-recover-button" type="button" title="Automatically restore health after a defeat without restarting the hunt." onClick="toggleAutoRecover()">Auto-recover: Off</button>
                 </div>
 
                 <div class="tab" id="inventory">
@@ -350,6 +347,10 @@
                                 <label class="auto-toggle"><input type="checkbox" id="autoPromote"><span>Automatically promote to the next eligible job</span></label>
                                 <label class="auto-toggle"><input type="checkbox" id="autoLearn"><span>Automatically train the lowest-level Dao practice</span></label>
                             </div>
+                        </li>
+                        <li>
+                            <h2>Hunting</h2>
+                            <label class="auto-toggle"><input type="checkbox" id="autoRecoverSetting"><span>Automatically recover health after defeat</span></label>
                         </li>
                         <li>
                             <h2>Spirit archive · Base64 save code</h2>

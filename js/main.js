@@ -615,12 +615,6 @@ function openAscension() {
     if (!dialog.open) dialog.showModal()
 }
 
-function toggleAutoRecover() {
-    gameData.autoRecover = !gameData.autoRecover
-    if (gameData.autoRecover && gameData.playerHp <= 0) recoverFromHunt()
-    updateUI()
-}
-
 function setPause() {
     gameData.paused = !gameData.paused
 }
@@ -974,9 +968,6 @@ function renderHunting() {
     document.getElementById("huntHealthDisplay").textContent =
         `${format(gameData.playerHp)} / ${format(attributes.maxHealth)}`
     document.getElementById("recoverButton").classList.toggle("hidden", gameData.playerHp > 0)
-    document.getElementById("autoRecoverButton").textContent =
-        `Auto-recover: ${gameData.autoRecover ? "On" : "Off"}`
-    document.getElementById("autoRecoverButton").classList.toggle("enabled", gameData.autoRecover)
 }
 
 function renderInventory() {
@@ -1339,9 +1330,7 @@ function updateText() {
     document.getElementById("huntHealthDisplay").textContent =
         `${format(gameData.playerHp)} / ${format(attributes.maxHealth)}`
     document.getElementById("recoverButton").classList.toggle("hidden", gameData.playerHp > 0)
-    document.getElementById("autoRecoverButton").textContent =
-        `Auto-recover: ${gameData.autoRecover ? "On" : "Off"}`
-    document.getElementById("autoRecoverButton").classList.toggle("enabled", gameData.autoRecover)
+    document.getElementById("autoRecoverSetting").checked = gameData.autoRecover
 }
 
 function setSignDisplay() {
@@ -2157,6 +2146,15 @@ function configureInventoryControls() {
     })
 }
 
+function configureAutoRecover() {
+    const control = document.getElementById("autoRecoverSetting")
+    control.checked = gameData.autoRecover
+    control.addEventListener("change", () => {
+        gameData.autoRecover = control.checked
+        if (gameData.autoRecover && gameData.playerHp <= 0) recoverFromHunt()
+    })
+}
+
 function configureResponsiveSwitches() {
     const selectedLog = document.querySelector(".log-tab-button.selected")
     showLog(selectedLog?.textContent.includes("Battle") ? "battle" : "story")
@@ -2488,6 +2486,7 @@ async function initializeGame() {
     configureSettingsAutomation()
     configureResponsiveLayout()
     configureInventoryControls()
+    configureAutoRecover()
     configureResponsiveSwitches()
     initializeMarket()
     setTab(jobTabButton, "jobs")

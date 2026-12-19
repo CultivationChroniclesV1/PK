@@ -712,6 +712,22 @@ input[type="checkbox"] {
     font: 11px/1.35 system-ui, sans-serif;
 }
 
+.table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-color: var(--jade-deep) var(--panel-deep);
+    -webkit-overflow-scrolling: touch;
+}
+
+.table-scroll .w3-table {
+    width: max(100%, 680px);
+}
+
+.market-table-scroll .w3-table {
+    width: max(100%, 560px);
+}
+
 .w3-table th,
 .w3-table td {
     min-width: 62px;
@@ -1136,17 +1152,6 @@ textarea:focus-visible {
     margin: 8px 0;
 }
 
-.auto-recover-button {
-    min-height: 32px;
-    margin-bottom: 6px;
-    padding: 6px 10px;
-}
-
-.auto-recover-button.enabled {
-    border-color: var(--jade);
-    color: #a4e3aa;
-}
-
 .hunt-timer {
     display: grid;
     justify-content: stretch;
@@ -1524,25 +1529,6 @@ textarea:focus-visible {
         table-layout: fixed;
     }
 
-    #jobTable th:nth-child(n+3),
-    #jobTable td:nth-child(n+3),
-    #skillTable th:nth-child(n+3),
-    #skillTable td:nth-child(n+3),
-    #itemTable th:nth-child(4),
-    #itemTable td:nth-child(4) {
-        display: none;
-    }
-
-    #jobTable th:first-child,
-    #jobTable td:first-child,
-    #skillTable th:first-child,
-    #skillTable td:first-child,
-    #itemTable th:first-child,
-    #itemTable td:first-child {
-        min-width: 0;
-        width: 62%;
-    }
-
     .w3-table th,
     .w3-table td {
         min-width: 0;
@@ -1560,6 +1546,11 @@ textarea:focus-visible {
     .content-panel h2 {
         margin: 2px 0 8px;
         font-size: 19px;
+    }
+
+    .market-pane h2 {
+        font-size: 16px;
+        margin: 2px 0 6px;
     }
 
     .tab > .muted {
@@ -1739,67 +1730,32 @@ textarea:focus-visible {
 
     .cultivation-header {
         display: grid;
-        min-height: 68px;
-        grid-template-columns: auto minmax(0, 1fr) minmax(230px, 38%);
-        gap: 8px;
-        padding: 6px 9px;
+        min-height: 0;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+        padding: 4px 7px;
     }
 
     .sect-mark {
-        width: 40px;
-        height: 40px;
-        font-size: 22px;
+        display: none;
     }
 
-    .sect-title h1 {
-        font-size: 18px;
+    .sect-title {
+        display: none;
     }
 
-    .sect-subtitle,
+    .realm-card {
+        grid-column: 1;
+        padding: 4px 7px;
+    }
+
+    .realm-progress {
+        margin: 3px 0;
+    }
+
     .realm-seal,
     .realm-note {
         display: none;
-    }
-
-    .realm-card {
-        padding: 5px 8px;
-    }
-
-    .realm-card-top {
-        font-size: 12px;
-    }
-
-    .realm-progress {
-        margin: 4px 0;
-    }
-
-    .realm-stats {
-        font-size: 9px;
-    }
-
-    .realm-stats b {
-        font-size: 10px;
-    }
-
-    .mobile-status {
-        display: none;
-    }
-
-    .mobile-age strong {
-        font-size: 21px;
-    }
-
-    .mobile-attributes {
-        padding-top: 4px;
-        font-size: 9px;
-    }
-
-    .realm-card {
-        padding: 5px 8px;
-    }
-
-    .realm-progress {
-        margin: 4px 0;
     }
 
     .game-layout {
@@ -1837,5 +1793,59 @@ textarea:focus-visible {
         height: 100%;
         padding: 8px;
         overflow: auto;
+    }
+
+    .table-scroll {
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    #jobTable,
+    #skillTable {
+        width: max-content;
+        min-width: 680px;
+        table-layout: auto;
+    }
+
+    .market-table-scroll #itemTable {
+        width: 600px;
+        min-width: 600px;
+        table-layout: fixed;
+    }
+
+    .w3-table th,
+    .w3-table td {
+        min-width: 76px;
+        padding: 4px 5px;
+        white-space: nowrap;
+    }
+
+    .w3-table th:first-child,
+    .w3-table td:first-child {
+        min-width: 150px;
+    }
+
+    .market-table-scroll #itemTable th:nth-child(1),
+    .market-table-scroll #itemTable td:nth-child(1) {
+        width: 210px;
+        min-width: 210px;
+    }
+
+    .market-table-scroll #itemTable th:nth-child(2),
+    .market-table-scroll #itemTable td:nth-child(2) {
+        width: 70px;
+        min-width: 70px;
+    }
+
+    .market-table-scroll #itemTable th:nth-child(3),
+    .market-table-scroll #itemTable td:nth-child(3) {
+        width: 200px;
+        min-width: 200px;
+    }
+
+    .market-table-scroll #itemTable th:nth-child(4),
+    .market-table-scroll #itemTable td:nth-child(4) {
+        width: 120px;
+        min-width: 120px;
     }
 }
