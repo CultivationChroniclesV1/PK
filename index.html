@@ -148,10 +148,10 @@
                 <template class="headerRowTaskTemplate">
                     <tr>
                         <th class="category">Cultivation</th>
-                        <th>Stage</th>
+                        <th data-desktop-label="Stage progress" data-mobile-label="Stage progress">Stage</th>
                         <th class="valueType">Yield / day</th>
-                        <th title="Practice earned each day; this advances the task's level.">Practice gained / day</th>
-                        <th title="Additional practice needed to reach the next level.">Practice needed for next level</th>
+                        <th data-desktop-label="Practice gained / day" data-mobile-label="Gains" title="Practice earned each day; this advances the task's level.">Practice gained / day</th>
+                        <th data-desktop-label="Practice needed for next level" data-mobile-label="Needed" title="Additional practice needed to reach the next level.">Practice needed for next level</th>
                         <th class="maxLevel">Peak</th>
                         <th class="skipSkill">Skip</th>
                     </tr>
@@ -249,13 +249,11 @@
                         <button class="w3-button market-switch-button" type="button" onClick="showMarket('items')">Items</button>
                     </div>
                     <div class="market-layout">
-                        <section id="marketMisc" class="market-pane">
-                            <h2>Misc · Attuned treasures</h2>
+                        <section id="marketMisc" class="market-pane" aria-label="Attuned treasures">
                             <div class="table-scroll market-table-scroll"><table id="itemTable" class="w3-table w3-bordered"></table></div>
                         </section>
-                        <section id="marketItems" class="market-pane">
+                        <section id="marketItems" class="market-pane" aria-label="Rotating market items">
                             <div class="market-heading">
-                                <h2>Rotating Market</h2>
                                 <p id="marketCountdown" class="muted"></p>
                             </div>
                             <div id="marketItemList" class="market-item-grid"></div>
@@ -291,12 +289,10 @@
                         <button class="w3-button log-tab-button selected" type="button" onClick="showLog('story')">Story Log</button>
                         <button class="w3-button log-tab-button" type="button" onClick="showLog('battle')">Battle Log</button>
                     </div>
-                    <section class="log-column" id="storyLogPanel">
-                        <h3>Story Log</h3>
+                    <section class="log-column" id="storyLogPanel" aria-label="Story log">
                         <div id="storyLog" class="log-list"></div>
                     </section>
-                    <section class="log-column hidden" id="battleLogPanel">
-                        <h3>Battle Log</h3>
+                    <section class="log-column hidden" id="battleLogPanel" aria-label="Battle log">
                         <div id="battleLog" class="log-list"></div>
                     </section>
                 </div>

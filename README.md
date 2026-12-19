@@ -20,7 +20,7 @@ Dao arts and meditation generate qi for the current stage. Each realm has 12 sta
 
 Hunt appears once the first beast's realm, stage, and strength requirements are met. Selecting a beast starts an automatic hunt cycle; each battle takes longer for stronger enemies, and combat health persists between fights. Defeat stops the hunt until recovery. Item drops are individually below 2.5%, and duplicate loot can be sold automatically. Inventory also supports manual item sales. Realm-gated cultivation Paths replace the old purchased path upgrades and grant a qi bonus while selected.
 
-The Spirit Market has separate Misc and rotating Items panes. Items are offered once per refresh cycle, refresh hourly, and use Common-to-Mythical tiers with higher prices for stronger treasures. The Story and Battle Logs appear side by side on desktop and switch between views on mobile.
+The Spirit Market has separate equipment and rotating Items panes. Items are offered once per refresh cycle, refresh hourly, and use Common-to-Mythical tiers with higher prices for stronger treasures. The Story and Battle Logs appear side by side on desktop and switch between views on mobile. On phones, the game follows the device orientation without forcing a rotated screen, and the task tables support both vertical and horizontal scrolling.
 
 ## Save states
 

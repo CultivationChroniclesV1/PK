@@ -1100,14 +1100,22 @@ function createHeaderRow(templates, categoryType, categoryName) {
     var headerRow = templates.headerRow.content.firstElementChild.cloneNode(true)
     headerRow.getElementsByClassName("category")[0].textContent = getCultivationCategory(categoryName)
     if (categoryType != itemCategories) {
-        headerRow.getElementsByClassName("valueType")[0].textContent =
-            categoryType == jobCategories ? "Spirit stones / day" : "Cultivation effect"
+        const valueType = headerRow.getElementsByClassName("valueType")[0]
+        valueType.dataset.desktopLabel = categoryType == jobCategories ? "Income gained per day" : "Cultivation effect"
+        valueType.dataset.mobileLabel = categoryType == jobCategories ? "Gains" : "Effect"
     }
 
     headerRow.classList.add(removeSpaces(categoryName))
     headerRow.classList.add("headerRow")
 
     return headerRow
+}
+
+function updateResponsiveTableLabels() {
+    const mobile = window.matchMedia("(max-width: 760px)").matches
+    document.querySelectorAll(".w3-table th[data-desktop-label]").forEach(header => {
+        header.textContent = mobile ? header.dataset.mobileLabel : header.dataset.desktopLabel
+    })
 }
 
 function createRow(templates, name, categoryName, categoryType) {
@@ -2128,7 +2136,8 @@ function configureResponsiveLayout() {
     const status = document.getElementById("mobileStatus")
     const realmCard = document.querySelector(".realm-card")
     const moveRealmCard = () => {
-        if (window.matchMedia("(max-width: 760px) and (orientation: landscape)").matches) {
+        updateResponsiveTableLabels()
+        if (window.matchMedia("(max-width: 760px)").matches) {
             status.insertBefore(realmCard, status.querySelector(".mobile-attributes"))
         } else {
             header.appendChild(realmCard)
@@ -2277,7 +2286,7 @@ function update() {
     doCurrentTask(gameData.currentJob)
     doCurrentTask(gameData.currentSkill)
     applyExpenses()
-    if (performance.now() - lastUiUpdate >= 100) {
+    if (performance.now() - lastUiUpdate >= 200) {
         lastUiUpdate = performance.now()
         updateUI()
     }
