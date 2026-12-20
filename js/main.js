@@ -53,6 +53,7 @@ const saveStoreName = "cultivation-saves"
 const saveRecordKey = "main-save"
 const saveFormatName = "cultivation-chronicles-save"
 const saveFormatVersion = 1
+const maxEquippedItems = 10
 const marketRefreshInterval = 60 * 60 * 1000
 const mobileLayoutQuery = "(max-width: 760px), (orientation: landscape) and (max-height: 500px) and (max-width: 1100px)"
 const landscapeMobileQuery = "(orientation: landscape) and (max-height: 500px) and (max-width: 1100px)"
@@ -990,6 +991,11 @@ function openMarketItemDetails(itemName) {
 function toggleEquipItem(itemId) {
     const item = gameData.inventory.find(candidate => candidate.id === itemId)
     if (!item) return
+    if (!item.equipped
+        && gameData.inventory.filter(inventoryItem => inventoryItem.equipped).length >= maxEquippedItems) {
+        showToast(`You can equip up to ${maxEquippedItems} items. Unequip one first.`)
+        return
+    }
     item.equipped = !item.equipped
     addStoryEntry(`${item.equipped ? "Equipped" : "Unequipped"} ${item.name}.`)
     renderInventory()
@@ -1056,6 +1062,8 @@ function renderHunting() {
 function renderInventory() {
     const inventoryList = document.getElementById("inventoryList")
     inventoryList.replaceChildren()
+    document.getElementById("equippedItemCount").textContent =
+        `Equipped ${gameData.inventory.filter(item => item.equipped).length} / ${maxEquippedItems}`
 
     gameData.inventory.forEach(item => {
         const card = document.createElement("article")
@@ -1635,6 +1643,17 @@ function setLightDarkMode() {
     updateThemeModeButton()
 }
 
+function addTestYear() {
+    gameData.days += yearsToDays(1)
+    const age = daysToYears(gameData.days)
+    document.getElementById("ageDisplay").textContent = age
+    document.getElementById("mobileAgeDisplay").textContent = age
+    document.getElementById("mobileAgeShortDisplay").textContent = age
+    document.getElementById("dayDisplay").textContent = getDay()
+    document.getElementById("mobileDayDisplay").textContent = getDay()
+    saveGameData()
+}
+
 function updateThemeModeButton() {
     const body = document.getElementById("body")
     const button = document.getElementById("themeModeButton")
@@ -1956,13 +1975,15 @@ function validateGameSave(data) {
         throw new Error("The save has invalid market offers.")
     }
     const attributeNames = ["strength", "vitality", "dodge", "maxAge"]
-    if ("inventory" in data && (!Array.isArray(data.inventory) || data.inventory.some(item =>
-        !isRecord(item) || !huntItemData.some(definition => definition.name === item.name)
-        || typeof item.id !== "string" || typeof item.equipped !== "boolean"
-        || !isRecord(item.stats) || typeof item.description !== "string"
-        || Object.entries(item.stats).some(([name, value]) =>
-            !attributeNames.includes(name) || !Number.isFinite(value))
-        || ("sellPrice" in item && (!Number.isFinite(item.sellPrice) || item.sellPrice < 0))))) {
+    if ("inventory" in data && (!Array.isArray(data.inventory)
+        || data.inventory.filter(item => item?.equipped === true).length > maxEquippedItems
+        || data.inventory.some(item =>
+            !isRecord(item) || !huntItemData.some(definition => definition.name === item.name)
+            || typeof item.id !== "string" || typeof item.equipped !== "boolean"
+            || !isRecord(item.stats) || typeof item.description !== "string"
+            || Object.entries(item.stats).some(([name, value]) =>
+                !attributeNames.includes(name) || !Number.isFinite(value))
+            || ("sellPrice" in item && (!Number.isFinite(item.sellPrice) || item.sellPrice < 0))))) {
         throw new Error("The save has invalid inventory data.")
     }
     for (const field of ["storyLog", "battleLog"]) {
@@ -2136,6 +2157,15 @@ function normalizeGameSave(data) {
             }]
         })
     }
+    let equippedCount = 0
+    normalized.inventory.forEach(item => {
+        if (!item.equipped) return
+        equippedCount += 1
+        if (equippedCount > maxEquippedItems) {
+            item.equipped = false
+            markRepaired()
+        }
+    })
     for (const field of ["storyLog", "battleLog"]) {
         const entries = Array.isArray(data[field]) ? data[field] : []
         normalized[field] = entries.filter(entry => isRecord(entry) && Number.isFinite(entry.year)
@@ -2419,15 +2449,36 @@ async function resetGameData() {
     }
 }
 
+function configureSaveImport() {
+    const fileInput = document.getElementById("saveFileInput")
+    fileInput.addEventListener("change", async () => {
+        const [file] = fileInput.files
+        fileInput.value = ""
+        if (file) await importGameData(file)
+    })
+}
+
+async function importGameData(file) {
+    const previousSaveBlocked = saveBlocked
+    try {
+        const saveCode = await file.text()
+        const importedGameData = decodeSaveCode(saveCode)
+        if (!window.confirm("Import this backup and replace the save in this browser?")) return
+        saveBlocked = true
+        await writeSavedGameData(importedGameData)
+        setSaveStatus("Base64 save imported. Reloading…")
+        location.reload()
+    } catch (error) {
+        saveBlocked = previousSaveBlocked
+        reportSaveError("import this save backup", error)
+    }
+}
+
 async function exportGameData() {
     try {
         const saveData = serializeGameData()
         await writeSavedGameData(saveData)
-        const saveFile = new Blob([JSON.stringify({
-            format: saveFormatName,
-            version: saveFormatVersion,
-            data: saveData,
-        }, null, 2)], {type: "text/plain"})
+        const saveFile = new Blob([encodeSaveCode(saveData)], {type: "text/plain"})
         const fileUrl = URL.createObjectURL(saveFile)
         const download = document.createElement("a")
         download.href = fileUrl
@@ -2436,7 +2487,7 @@ async function exportGameData() {
         download.click()
         download.remove()
         setTimeout(() => URL.revokeObjectURL(fileUrl), 1000)
-        setSaveStatus("Save exported as a .txt backup.")
+        setSaveStatus("Base64 save exported as a .txt backup. It is not encrypted.")
     } catch (error) {
         reportSaveError("export your game", error)
     }
@@ -2614,6 +2665,7 @@ async function initializeGame() {
     configureInventoryControls()
     configureAutoRecover()
     configureResponsiveSwitches()
+    configureSaveImport()
     initializeMarket()
     setTab(jobTabButton, "jobs")
     renderHunting()

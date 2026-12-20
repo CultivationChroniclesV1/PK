@@ -368,6 +368,11 @@ button {
     margin: 10px 0;
 }
 
+.sidebar-actions .w3-button {
+    min-width: 0;
+    flex: 1;
+}
+
 .automation-controls {
     display: flex;
     flex-wrap: wrap;
@@ -1393,6 +1398,14 @@ textarea:focus-visible {
     grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
 }
 
+.inventory-heading {
+    flex-wrap: wrap;
+}
+
+#equippedItemCount {
+    font: 11px system-ui, sans-serif;
+}
+
 .inventory-card-actions {
     display: flex;
     gap: 6px;
@@ -2214,9 +2227,10 @@ textarea:focus-visible {
     }
 
     .mobile-control-buttons .w3-button {
-        width: calc(50% - 3px);
+        width: calc(33.333% - 4px);
         min-height: 32px;
         flex: 1 1 0;
+        min-width: 0;
         padding: 3px 6px;
     }
 
