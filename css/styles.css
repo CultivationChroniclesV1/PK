@@ -368,6 +368,11 @@ button {
     margin: 10px 0;
 }
 
+.sidebar-actions .w3-button {
+    min-width: 0;
+    flex: 1;
+}
+
 .automation-controls {
     display: flex;
     flex-wrap: wrap;
@@ -672,6 +677,127 @@ input[type="checkbox"] {
     color: var(--ink);
     background: var(--panel);
     box-shadow: none;
+}
+
+.rebirth-dialog {
+    width: min(920px, calc(100vw - 32px));
+    max-height: min(90dvh, 900px);
+}
+
+.rebirth-milestones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px 18px;
+    margin: 0 0 12px;
+    padding: 10px 12px 10px 28px;
+    border-radius: 7px;
+    color: var(--muted);
+    background: var(--panel-deep);
+    font-size: 11px;
+}
+
+.rebirth-mode-switch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rebirth-mode-switch .selected {
+    border-color: var(--gold);
+    color: var(--gold);
+}
+
+.rebirth-mode-description,
+.dao-essence-reward {
+    margin: 10px 0;
+}
+
+.dao-essence-reward {
+    color: var(--jade);
+    font-weight: 700;
+}
+
+.rebirth-preview-grid,
+.legacy-upgrade-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.rebirth-preview-grid > section,
+.legacy-upgrade-card {
+    min-width: 0;
+    padding: 11px;
+    border: 1px solid rgb(115 133 116 / 30%);
+    border-radius: 8px;
+    background: var(--panel-deep);
+}
+
+.rebirth-preview-grid h3,
+.legacy-upgrades h3 {
+    margin: 0 0 7px;
+    color: #e8d59f;
+    font-size: 14px;
+}
+
+.rebirth-preview-grid ul {
+    margin: 0;
+    padding-left: 18px;
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.rebirth-preview-grid li {
+    margin: 4px 0;
+}
+
+.rebirth-confirm-button {
+    width: 100%;
+    margin: 12px 0;
+    border-color: var(--gold);
+    color: #f0dfb1;
+}
+
+.legacy-upgrades {
+    padding-top: 6px;
+    border-top: 1px solid var(--line);
+}
+
+.legacy-upgrades > p {
+    margin: 0 0 10px;
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.legacy-upgrade-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.legacy-upgrade-card {
+    display: grid;
+    align-content: start;
+    gap: 7px;
+}
+
+.legacy-upgrade-card h4,
+.legacy-upgrade-card p {
+    margin: 0;
+}
+
+.legacy-upgrade-card h4 {
+    color: var(--jade);
+    font-size: 12px;
+}
+
+.legacy-upgrade-card p,
+.legacy-upgrade-rank {
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.legacy-upgrade-card .w3-button {
+    align-self: end;
+    font-size: 10px;
 }
 
 .ascension-dialog::backdrop {
@@ -1297,6 +1423,161 @@ textarea:focus-visible {
     grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
 }
 
+.world-panel {
+    display: grid;
+    gap: 12px;
+}
+
+.world-heading,
+.selected-city-heading,
+.city-exploration {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.world-heading h2,
+.selected-city-heading h3,
+.local-beasts-heading {
+    margin: 0;
+    color: #e8d59f;
+}
+
+.world-heading p,
+.selected-city-heading p {
+    margin: 4px 0 0;
+}
+
+.city-richness {
+    padding: 8px 11px;
+    border: 1px solid rgb(143 200 154 / 30%);
+    border-radius: 7px;
+    color: var(--jade);
+    background: var(--panel-deep);
+    font: 700 11px/1.4 system-ui, sans-serif;
+    text-align: center;
+}
+
+.city-route {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.city-node {
+    display: grid;
+    min-width: 0;
+    min-height: 118px;
+    grid-template-rows: auto auto auto 1fr;
+    justify-items: center;
+    gap: 5px;
+    padding: 10px 7px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--ink);
+    background: var(--panel-deep);
+    text-align: center;
+}
+
+.city-node:disabled {
+    cursor: not-allowed;
+    opacity: 0.62;
+}
+
+.city-node.city-selected {
+    border-color: var(--gold);
+    box-shadow: inset 0 0 0 1px rgb(215 183 106 / 20%);
+}
+
+.city-node.city-current .city-marker {
+    color: var(--gold);
+}
+
+.city-marker {
+    color: var(--jade);
+    font-size: 16px;
+}
+
+.city-node-name {
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.city-node-progress {
+    display: grid;
+    width: 100%;
+    gap: 3px;
+    color: var(--muted);
+    font: 9px system-ui, sans-serif;
+}
+
+.city-progress-track,
+.travel-progress-track {
+    display: block;
+    width: 100%;
+    height: 5px;
+    overflow: hidden;
+    border-radius: 8px;
+    background: var(--panel);
+}
+
+.city-progress-track > span,
+.travel-progress-fill {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--jade-deep), var(--gold));
+    transition: width 0.2s ease;
+}
+
+.city-node-state {
+    align-self: end;
+    color: var(--muted);
+    font: 9px/1.3 system-ui, sans-serif;
+}
+
+.travel-status {
+    display: grid;
+    gap: 6px;
+    padding: 9px 11px;
+    border: 1px solid rgb(215 183 106 / 35%);
+    border-radius: 7px;
+    color: var(--gold);
+    background: var(--panel-deep);
+    font: 11px system-ui, sans-serif;
+}
+
+.selected-city-panel {
+    display: grid;
+    gap: 9px;
+    padding: 12px;
+    border: 1px solid rgb(115 133 116 / 30%);
+    border-radius: 8px;
+    background: rgb(12 19 16 / 24%);
+}
+
+.city-exploration {
+    color: var(--muted);
+    font: 10px system-ui, sans-serif;
+}
+
+.city-exploration .city-progress-track {
+    width: min(220px, 40%);
+}
+
+.local-beasts-heading {
+    font-size: 15px;
+}
+
+.city-locked-message {
+    padding: 12px;
+    border: 1px dashed rgb(115 133 116 / 30%);
+    border-radius: 7px;
+}
+
 .hunt-player-status,
 .hunt-timer {
     display: flex;
@@ -1391,6 +1672,14 @@ textarea:focus-visible {
 
 .inventory-list {
     grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+}
+
+.inventory-heading {
+    flex-wrap: wrap;
+}
+
+#equippedItemCount {
+    font: 11px system-ui, sans-serif;
 }
 
 .inventory-card-actions {
@@ -2214,9 +2503,10 @@ textarea:focus-visible {
     }
 
     .mobile-control-buttons .w3-button {
-        width: calc(50% - 3px);
+        width: calc(33.333% - 4px);
         min-height: 32px;
         flex: 1 1 0;
+        min-width: 0;
         padding: 3px 6px;
     }
 
@@ -2526,5 +2816,101 @@ textarea:focus-visible {
         display: block;
         height: 100%;
         overflow: auto;
+    }
+}
+
+@media (max-width: 760px) {
+    .world-panel {
+        gap: 8px;
+    }
+
+    .world-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .city-richness {
+        width: 100%;
+        padding: 6px 8px;
+    }
+
+    .city-route {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+    }
+
+    .city-node {
+        min-height: 102px;
+        padding: 8px 6px;
+    }
+
+    .selected-city-heading {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .selected-city-heading .w3-button {
+        width: 100%;
+    }
+
+    .rebirth-dialog {
+        width: calc(100vw - 20px);
+        max-height: 92dvh;
+        padding: 14px;
+    }
+
+    .rebirth-preview-grid,
+    .legacy-upgrade-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 1100px) {
+    .city-route {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        touch-action: pan-x;
+    }
+
+    .city-node {
+        min-width: 126px;
+        min-height: 88px;
+        flex: 0 0 126px;
+        padding: 6px;
+    }
+
+    .world-panel {
+        gap: 6px;
+    }
+
+    .world-heading {
+        align-items: center;
+        flex-direction: row;
+    }
+
+    .city-richness {
+        width: auto;
+    }
+
+    .selected-city-panel {
+        gap: 6px;
+        padding: 8px;
+    }
+
+    .rebirth-dialog {
+        width: calc(100vw - 16px);
+        max-height: 96dvh;
+        padding: 12px;
+    }
+
+    .rebirth-preview-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .legacy-upgrade-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }

@@ -23,7 +23,6 @@
                 <div class="realm-progress"><span id="realmProgress"></span></div>
                 <div class="realm-stats realm-stage-stats"><span>Stage <b id="stageDisplay">1</b> / 12</span><span><b id="qiDisplay">0</b> qi</span></div>
                 <div class="realm-stats realm-rate-stats"><span title="Combined Meditation and Concentration levels; a tracker, not a separate bonus.">Insight: <b id="daoDisplay">0</b></span><span>Qi/day <b id="qiRateDisplay">0</b></span></div>
-                <p class="realm-note">Breakthroughs happen automatically at stage 12.</p>
             </div>
         </header>
         <div id="mobileStatus" class="mobile-status" aria-label="Cultivator status">
@@ -36,6 +35,7 @@
                 <div class="mobile-control-buttons">
                     <button id="mobilePauseButton" class="w3-button button" type="button" onClick="setPause()">Pause</button>
                     <button id="mobileInventoryButton" class="w3-button button" type="button" onClick="openPanel('inventory')">Invt</button>
+                    <button id="mobileAscensionButton" class="w3-button button" type="button" onClick="openAscension()">Asc</button>
                 </div>
                 <div class="mobile-focus" title="Multiplier for job and skill practice XP; it does not increase Qi/day.">Practice multiplier <b id="mobileFocusDisplay">x1.0</b></div>
             </div>
@@ -57,6 +57,7 @@
                 <div class="sidebar-actions">
                     <button id="pauseButton" class="w3-button button" onClick="setPause()">Pause</button>
                     <button id="inventoryButton" class="w3-button button" onClick="openPanel('inventory')">Invt</button>
+                    <button id="ascensionButton" class="w3-button button" type="button" onClick="openAscension()">Asc</button>
                 </div>
 
                 <div class="treasury-balance" id="coinDisplay">
@@ -116,6 +117,8 @@
                     <div class="demonic-readout">Demonic qi <strong id="evilDisplay"></strong></div>
                     <div class="muted sidebar-element">Feeds forbidden arts</div>
                 </span>
+                <div class="dao-essence-readout">Dao Essence <strong id="daoEssenceDisplay">0</strong></div>
+                <div class="muted sidebar-element">Persistent rebirth currency</div>
 
                 <!--
                 <span id="scheduling">
@@ -139,7 +142,7 @@
             <div class="panel w3-margin-left tab-bar">
                 <div class="w3-button w3-bar-item tabButton" id="jobTabButton" onClick="setTab(this, 'jobs')">Job</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'skills')">Paths</div>
-                <button class="w3-button w3-bar-item tabButton hidden" id="miscTabButton" type="button" onClick="setTab(this, 'hunting')">Hunt</button>
+                <button class="w3-button w3-bar-item tabButton hidden" id="miscTabButton" type="button" onClick="setTab(this, 'hunting')">World</button>
                 <div class="w3-button w3-bar-item tabButton" id="shopTabButton" onClick="setTab(this, 'shop')">Market</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'chronicle')">Logs</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'settings')" style="float: right">Settings</div>
@@ -263,9 +266,32 @@
                 </div>
 
                 <div class="tab" id="hunting">
-                    <section id="huntingGrounds" class="hidden" aria-label="Hunting grounds">
-                        <h2>Hunting Grounds</h2>
-                        <p class="muted">Choose a beast to hunt automatically. Combat health is separate from lifespan.</p>
+                    <section id="huntingGrounds" class="hidden world-panel" aria-label="World map and hunting">
+                        <div class="world-heading">
+                            <div>
+                                <h2>World Map</h2>
+                                <p class="muted">Travel between spirit regions, explore their grounds, and hunt local beasts.</p>
+                            </div>
+                            <div id="cityRichness" class="city-richness" aria-live="polite"></div>
+                        </div>
+                        <div id="travelStatus" class="travel-status hidden" aria-live="polite">
+                            <span class="travel-status-text"></span>
+                            <span class="travel-progress-track"><span class="travel-progress-fill"></span></span>
+                        </div>
+                        <div id="cityRoute" class="city-route" aria-label="Routes between regions"></div>
+                        <section class="selected-city-panel" aria-labelledby="selectedCityName">
+                            <div class="selected-city-heading">
+                                <div>
+                                    <h3 id="selectedCityName">Mortal Village</h3>
+                                    <p id="selectedCityDescription" class="muted"></p>
+                                </div>
+                                <button id="travelButton" class="w3-button" type="button">You are here</button>
+                            </div>
+                            <div class="city-exploration">
+                                <span id="cityProgressLabel">Local exploration · 0 / 3 hunts</span>
+                                <span class="city-progress-track"><span id="cityProgressFill"></span></span>
+                            </div>
+                        </section>
                         <div id="huntRecovery" class="hunt-player-status hidden">
                             <button id="recoverButton" class="w3-button" type="button" onClick="recoverFromHunt()">Recover</button>
                         </div>
@@ -273,6 +299,7 @@
                             <span id="huntTimer">Choose a beast to begin an auto-hunt.</span>
                             <div class="hunt-progress-track"><span id="huntProgress"></span></div>
                         </div>
+                        <h3 class="local-beasts-heading">Local Beasts</h3>
                         <div id="huntList" class="hunt-list"></div>
                     </section>
                 </div>
@@ -280,6 +307,7 @@
                 <div class="tab" id="inventory">
                     <div class="inventory-heading">
                         <h2>Inventory</h2>
+                        <span id="equippedItemCount" class="muted">Equipped 0 / 10</span>
                         <label class="auto-sell-toggle"><input id="autoSellDuplicates" type="checkbox" checked> Auto-sell duplicates</label>
                     </div>
                     <button class="w3-button sell-duplicates-button" type="button" onClick="sellDuplicateItems()">Sell duplicates</button>
@@ -299,41 +327,38 @@
                     </section>
                 </div>
 
-                <dialog id="ascensionDialog" class="ascension-dialog">
+                <dialog id="ascensionDialog" class="ascension-dialog rebirth-dialog" aria-label="Rebirth and legacy">
                     <button class="dialog-close" type="button" aria-label="Close ascension information" onClick="document.getElementById('ascensionDialog').close()">×</button>
-                    <h2>Ascension</h2>
-                    <p id="ascensionUnavailable" class="muted">Nothing has been revealed yet.</p>
-                    <ul class="ascension-list">
-                        <li style="margin: 8px;" id="rebirthNote0">
-                            On your 25th year, an ancient jade token finds its way into your keeping. Its carved Dao script glimmers faintly when you cultivate.
-                        </li>
-                        <li style="margin: 8px;" id="rebirthNote1">
-                            At age 45, a hidden seal awakens on the token. The jade warms in your palm, revealing a path beyond mortal limits.
-                        </li>
-                        <li style="margin: 8px;" id="rebirthNote2">
-                            <div style="margin-bottom: 8px">
-                                At age 65, the token opens into a swirling inner world. The final tribulation approaches; one touch may begin a new life.
-                            </div>
-                            <i style="color: grey">
-                                Ascending resets this life’s stages and spirit stones, while your highest attainments strengthen the next life’s cultivation. A deeper tribulation may await at age 200...
-                            </i>
-                            <br>
-                            <button class="w3-button button" onClick="rebirthOne()">Begin ascension</button>
-                            <br>
-                        </li>
-                        <li style="margin: 8px;" id="rebirthNote3">
-                            <div style="margin-bottom: 8px;">
-                                At age 200, the jade token reveals a forbidden Dao. Its power promises another path, but demands a complete return to the beginning.
-                            </div>
-                            <i style="color: rgb(200, 0, 0)">
-                                Embracing this path resets your stages and spirit stones, unlocks forbidden arts, and grants
-                                <b><span id="evilGainDisplay"></span> demonic qi</b> for future lives.
-                            </i>
-                            <br>
-                                <button class="w3-button button" onClick="rebirthTwo()">Embrace the forbidden Dao</button>
-                            <br>
-                        </li>
+                    <h2>Rebirth &amp; Legacy</h2>
+                    <p id="ascensionUnavailable" class="muted">Your jade token has not awakened yet.</p>
+                    <ul class="rebirth-milestones" aria-label="Rebirth milestones">
+                        <li id="rebirthNote0">Age 25 · The jade token stirs.</li>
+                        <li id="rebirthNote1">Age 45 · The token reveals a hidden seal.</li>
+                        <li id="rebirthNote2">Age 65 · Ascension becomes available.</li>
+                        <li id="rebirthNote3">Age 200 · Forbidden rebirth grants demonic qi (<b><span id="evilGainDisplay"></span></b> preview).</li>
                     </ul>
+                    <div class="rebirth-mode-switch" role="group" aria-label="Choose rebirth path">
+                        <button id="ascensionModeButton" class="w3-button selected" type="button" onClick="setRebirthMode('ascension')">Ascension · age 65</button>
+                        <button id="forbiddenModeButton" class="w3-button" type="button" onClick="setRebirthMode('forbidden')">Forbidden rebirth · age 200</button>
+                    </div>
+                    <p id="rebirthModeDescription" class="rebirth-mode-description"></p>
+                    <p id="daoEssenceRewardPreview" class="dao-essence-reward"></p>
+                    <div class="rebirth-preview-grid">
+                        <section>
+                            <h3>This path resets</h3>
+                            <ul id="rebirthResetList"></ul>
+                        </section>
+                        <section>
+                            <h3>This path preserves</h3>
+                            <ul id="rebirthKeepList"></ul>
+                        </section>
+                    </div>
+                    <button id="confirmRebirthButton" class="w3-button rebirth-confirm-button" type="button" onClick="confirmRebirth()">Begin ascension</button>
+                    <section class="legacy-upgrades">
+                        <h3>Permanent Dao upgrades</h3>
+                        <p>Spend Dao Essence earned when you choose to be reborn. Upgrades survive both rebirth paths.</p>
+                        <div id="legacyUpgradeList" class="legacy-upgrade-grid"></div>
+                    </section>
                 </dialog>
 
                 <div class="tab" id="settings">
@@ -349,16 +374,22 @@
                         </li>
                         <li>
                             <h2>Save backup</h2>
-                            <p>Your game autosaves in this browser. Export a text file to keep a portable backup.</p>
+                            <p>Your game autosaves in this browser. Backups are Base64-encoded text, not encrypted.</p>
                             <div class="settings-actions">
                                 <button class="w3-button button" type="button" onClick="exportGameData()">Export save (.txt)</button>
+                                <button class="w3-button button" type="button" onClick="document.getElementById('saveFileInput').click()">Import save (.txt)</button>
+                                <input id="saveFileInput" class="hidden" type="file" accept=".txt,text/plain" aria-label="Choose a Base64 save backup">
                             </div>
                         </li>
                         <li>
                             <h2>Display</h2>
                             <button id="fullscreenButton" class="w3-button button" type="button" onClick="toggleFullscreen()">Fullscreen · landscape</button>
                             <button id="themeModeButton" class="w3-button button" type="button" onClick="setLightDarkMode()">Light mode</button>
-                            <button class="w3-button button" type="button" onClick="openAscension()">Ascension</button>
+                        </li>
+                        <li>
+                            <h2>Testing</h2>
+                            <p>Advance the current age by one year to test age and lifespan thresholds.</p>
+                            <button class="w3-button button" type="button" onClick="addTestYear()">Add 1 year (test)</button>
                         </li>
                         <li>
                             <h2>Return to the beginning</h2>
