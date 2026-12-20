@@ -694,10 +694,10 @@ function updateHuntVisibility() {
     const button = document.getElementById("miscTabButton")
     const unlocked = isHuntingUnlocked()
     const automationUnlocked = !document.getElementById("settingsAutomation").classList.contains("hidden")
-    button.classList.toggle("hidden", !unlocked && !automationUnlocked)
+    button.classList.toggle("hidden", !unlocked)
     document.getElementById("huntingGrounds").classList.toggle("hidden", !unlocked)
     document.getElementById("autoRecoverSettingWrap").classList.toggle("hidden", !unlocked)
-    document.getElementById("miscAutomationPanel").classList.toggle("hidden", !unlocked && !automationUnlocked)
+    document.getElementById("automationSettingsPanel").classList.toggle("hidden", !unlocked && !automationUnlocked)
     if (lastHuntingUnlocked === false && unlocked) {
         showToast("Hunting unlocked! You can now choose a beast to auto-hunt.")
     }
@@ -920,6 +920,8 @@ function renderMarketItems() {
         detailsButton.textContent = "Details"
         detailsButton.setAttribute("aria-label", `View details for ${item.name}`)
         detailsButton.onclick = () => openMarketItemDetails(item.name)
+        const actions = document.createElement("div")
+        actions.className = "market-item-actions"
         const button = document.createElement("button")
         button.className = "w3-button"
         button.dataset.marketLabel = `Buy · ${format(item.marketPrice)} stones`
@@ -929,7 +931,8 @@ function renderMarketItems() {
             const bought = document.createElement("div")
             bought.className = "market-item-status bought"
             bought.textContent = "Bought"
-            card.append(icon, tier, title, description, detailsButton, bought)
+            actions.append(detailsButton, bought)
+            card.append(icon, tier, title, description, actions)
             list.appendChild(card)
             return
         }
@@ -939,7 +942,8 @@ function renderMarketItems() {
             button.textContent = "Not enough spirit stones"
             button.classList.add("market-unaffordable")
         }
-        card.append(icon, tier, title, description, detailsButton, button)
+        actions.append(detailsButton, button)
+        card.append(icon, tier, title, description, actions)
         list.appendChild(card)
     })
 }
@@ -1628,6 +1632,15 @@ function getElementsByClass(className) {
 function setLightDarkMode() {
     var body = document.getElementById("body")
     body.classList.contains("dark") ? body.classList.remove("dark") : body.classList.add("dark")
+    updateThemeModeButton()
+}
+
+function updateThemeModeButton() {
+    const body = document.getElementById("body")
+    const button = document.getElementById("themeModeButton")
+    const isDarkMode = body.classList.contains("dark")
+    button.textContent = isDarkMode ? "Light mode" : "Dark mode"
+    button.setAttribute("aria-pressed", String(isDarkMode))
 }
 
 function removeSpaces(string) {
@@ -2222,12 +2235,6 @@ function showToast(message, isError = false) {
     showToast.timeout = setTimeout(() => toast.classList.remove("visible"), 3500)
 }
 
-function configureSettingsAutomation() {
-    if (window.matchMedia(mobileLayoutQuery).matches) {
-        showToast("Auto-promote and auto-cultivate are now available in Settings.")
-    }
-}
-
 function configureResponsiveLayout() {
     const header = document.querySelector(".cultivation-header")
     const status = document.getElementById("mobileStatus")
@@ -2412,41 +2419,26 @@ async function resetGameData() {
     }
 }
 
-async function importGameData() {
-    const previousSaveBlocked = saveBlocked
-    try {
-        const importedGameData = decodeSaveCode(document.getElementById("saveCode").value)
-        validateGameSave(importedGameData)
-        saveBlocked = true
-        await writeSavedGameData(importedGameData)
-        setSaveStatus("Save code imported. Reloading…")
-        location.reload()
-    } catch (error) {
-        saveBlocked = previousSaveBlocked
-        reportSaveError("import this save code", error)
-    }
-}
-
 async function exportGameData() {
     try {
-        const saveCode = encodeSaveCode(serializeGameData())
-        document.getElementById("saveCode").value = saveCode
-        await writeSavedGameData(serializeGameData())
-        setSaveStatus("Base64 save code generated. Copy it to keep a backup.")
+        const saveData = serializeGameData()
+        await writeSavedGameData(saveData)
+        const saveFile = new Blob([JSON.stringify({
+            format: saveFormatName,
+            version: saveFormatVersion,
+            data: saveData,
+        }, null, 2)], {type: "text/plain"})
+        const fileUrl = URL.createObjectURL(saveFile)
+        const download = document.createElement("a")
+        download.href = fileUrl
+        download.download = `cultivation-rebirth-save-${new Date().toISOString().slice(0, 10)}.txt`
+        document.body.appendChild(download)
+        download.click()
+        download.remove()
+        setTimeout(() => URL.revokeObjectURL(fileUrl), 1000)
+        setSaveStatus("Save exported as a .txt backup.")
     } catch (error) {
         reportSaveError("export your game", error)
-    }
-}
-
-async function copySaveCode() {
-    try {
-        const saveCodeElement = document.getElementById("saveCode")
-        if (!saveCodeElement.value) await exportGameData()
-        if (!saveCodeElement.value) return
-        await navigator.clipboard.writeText(saveCodeElement.value)
-        setSaveStatus("Save code copied to clipboard.")
-    } catch (error) {
-        reportSaveError("copy your save code", error)
     }
 }
 
@@ -2617,7 +2609,7 @@ async function initializeGame() {
     await loadGameData()
     setCustomEffects()
     addMultipliers()
-    configureSettingsAutomation()
+    updateThemeModeButton()
     configureResponsiveLayout()
     configureInventoryControls()
     configureAutoRecover()

@@ -958,20 +958,6 @@ input[type="checkbox"] {
     font-size: 12px;
 }
 
-#saveCode {
-    display: block;
-    width: 100%;
-    min-height: 86px;
-    resize: vertical;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 10px;
-    color: var(--ink);
-    background: var(--panel-deep);
-    font: 11px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
-    overflow-wrap: anywhere;
-}
-
 .settings-actions {
     display: flex;
     flex-wrap: wrap;
@@ -1120,6 +1106,26 @@ textarea:focus-visible {
     gap: 10px;
 }
 
+.market-heading {
+    justify-content: center;
+    margin-bottom: 10px;
+}
+
+.market-heading .muted {
+    display: grid;
+    width: 100%;
+    min-height: 36px;
+    place-items: center;
+    margin: 0;
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    color: var(--ink);
+    background: var(--panel-deep);
+    font: 700 11px system-ui, sans-serif;
+    text-align: center;
+}
+
 .market-switch {
     display: none;
 }
@@ -1132,6 +1138,7 @@ textarea:focus-visible {
 
 .market-item-card {
     display: flex;
+    height: 100%;
     min-width: 0;
     flex-direction: column;
     align-items: center;
@@ -1239,11 +1246,21 @@ textarea:focus-visible {
 }
 
 .market-item-card p {
-    flex: 1;
     margin: 0;
     color: var(--muted);
     font: 11px/1.4 system-ui, sans-serif;
     text-align: center;
+}
+
+.market-item-description {
+    flex: 1;
+}
+
+.market-item-actions {
+    display: grid;
+    width: 100%;
+    gap: 6px;
+    margin-top: auto;
 }
 
 .market-item-details-button {
@@ -1301,33 +1318,34 @@ textarea:focus-visible {
     background: var(--panel-deep);
 }
 
-.misc-automation-panel h2 {
+#automationSettingsPanel h2 {
     margin: 0 0 4px;
     color: #e8d59f;
     font-size: 15px;
 }
 
-.misc-automation-panel > .muted {
-    margin: 0 0 8px;
+#automationSettingsPanel > p {
+    margin: 0 0 10px;
+    color: var(--muted);
+    font-size: 12px;
 }
 
-.misc-automation-panel #settingsAutomation {
+#automationSettingsPanel #settingsAutomation {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-    gap: 7px;
+    gap: 12px;
 }
 
-.misc-automation-panel #settingsAutomation .auto-toggle,
-.misc-automation-panel > .auto-toggle {
+#automationSettingsPanel .auto-toggle {
     align-items: flex-start;
-    padding: 7px 9px;
+    padding: 10px;
     border: 1px solid rgb(115 133 116 / 25%);
-    border-radius: 6px;
-    background: var(--panel);
-    font-size: 11px;
+    border-radius: 8px;
+    background: rgb(12 19 16 / 24%);
+    font-size: 12px;
 }
 
-.misc-automation-panel input {
+#automationSettingsPanel input {
     flex: 0 0 auto;
     margin-top: 2px;
 }
@@ -1450,20 +1468,6 @@ textarea:focus-visible {
 #settingsAutomation.hidden,
 #huntRecovery.hidden {
     display: none !important;
-}
-
-#settingsAutomation .auto-toggle {
-    align-items: flex-start;
-    padding: 10px;
-    border: 1px solid rgb(115 133 116 / 25%);
-    border-radius: 8px;
-    background: rgb(12 19 16 / 24%);
-    font-size: 12px;
-}
-
-#settingsAutomation input {
-    flex: 0 0 auto;
-    margin-top: 2px;
 }
 
 .toast {
@@ -1863,11 +1867,7 @@ textarea:focus-visible {
     }
 
     .market-heading {
-        align-items: flex-start;
-    }
-
-    .market-heading .muted {
-        margin-top: 4px;
+        align-items: stretch;
         font-size: 10px;
     }
 
