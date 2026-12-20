@@ -278,7 +278,66 @@
                             <span class="travel-status-text"></span>
                             <span class="travel-progress-track"><span class="travel-progress-fill"></span></span>
                         </div>
-                        <div id="cityRoute" class="city-route" aria-label="Routes between regions"></div>
+                        <div id="cityRoute" class="world-map" aria-label="Clickable map of the five regions">
+                            <svg class="world-map-art" viewBox="0 0 1000 560" preserveAspectRatio="none" role="img" aria-label="Illustrated cultivation realm map">
+                                <defs>
+                                    <linearGradient id="mapSea" x1="0" y1="0" x2="1" y2="1">
+                                        <stop offset="0" stop-color="#b8c5b7"/>
+                                        <stop offset="0.52" stop-color="#d8d0b7"/>
+                                        <stop offset="1" stop-color="#abbcaf"/>
+                                    </linearGradient>
+                                    <linearGradient id="mapLand" x1="0" y1="0" x2="0.8" y2="1">
+                                        <stop offset="0" stop-color="#e7d9b8"/>
+                                        <stop offset="1" stop-color="#c9bb98"/>
+                                    </linearGradient>
+                                    <pattern id="mapPaper" width="38" height="38" patternUnits="userSpaceOnUse">
+                                        <circle cx="4" cy="8" r="1" fill="#806b4e" opacity=".12"/>
+                                        <circle cx="28" cy="24" r=".8" fill="#806b4e" opacity=".1"/>
+                                        <path d="M8 32q7-3 13 0" fill="none" stroke="#fff4d8" stroke-width="1" opacity=".25"/>
+                                    </pattern>
+                                    <g id="mapMountain">
+                                        <path d="M0 50 34 0 68 50Z" fill="#8a8877" stroke="#665f50" stroke-width="3"/>
+                                        <path d="m22 18 12-18 15 22-12-5-7 8Z" fill="#eee5cd" stroke="#746d5c" stroke-width="2"/>
+                                        <path d="M9 50 42 17 72 50Z" fill="#a5a08c" stroke="#665f50" stroke-width="3"/>
+                                    </g>
+                                    <g id="mapPines" fill="#63745d" stroke="#4f5c4a" stroke-width="2">
+                                        <path d="M0 28 13 4l13 24h-8v13h-9V28Z"/>
+                                        <path d="M22 34 34 11l13 23h-8v12h-9V34Z"/>
+                                    </g>
+                                </defs>
+                                <rect width="1000" height="560" fill="url(#mapSea)"/>
+                                <rect width="1000" height="560" fill="url(#mapPaper)"/>
+                                <path d="M72 138 119 83 200 68 253 97 319 75 387 94 445 80 509 113 573 93 648 108 715 87 790 115 870 99 932 145 916 205 948 253 909 312 927 369 882 417 858 482 801 503 739 488 679 521 601 498 540 523 462 493 397 520 331 486 262 501 220 470 163 462 126 415 85 380 98 324 61 272 90 221Z" fill="url(#mapLand)" stroke="#75664f" stroke-width="7"/>
+                                <path d="M72 138 119 83 200 68 253 97 319 75 387 94 445 80 509 113 573 93 648 108 715 87 790 115 870 99 932 145 916 205 948 253 909 312 927 369 882 417 858 482 801 503 739 488 679 521 601 498 540 523 462 493 397 520 331 486 262 501 220 470 163 462 126 415 85 380 98 324 61 272 90 221Z" fill="url(#mapPaper)" opacity=".8"/>
+                                <path d="M145 350q100-130 202-48t198 24q94-87 171-1t147 58" fill="none" stroke="#86a4a0" stroke-width="30" opacity=".34"/>
+                                <path d="M145 350q100-130 202-48t198 24q94-87 171-1t147 58" fill="none" stroke="#edf0d9" stroke-width="8" opacity=".8"/>
+                                <path d="M235 170q34-30 70-3t64 2m116-57q39-28 76 0t67-1m83 194q38-27 79-2t65-1" fill="none" stroke="#fff8e4" stroke-width="3" opacity=".65"/>
+                                <g opacity=".8">
+                                    <use href="#mapMountain" transform="translate(98 185) scale(1.05)"/>
+                                    <use href="#mapMountain" transform="translate(344 295) scale(.8)"/>
+                                    <use href="#mapMountain" transform="translate(706 166) scale(1.15)"/>
+                                    <use href="#mapMountain" transform="translate(760 347) scale(.7)"/>
+                                </g>
+                                <g opacity=".85">
+                                    <use href="#mapPines" transform="translate(280 142) scale(.8)"/>
+                                    <use href="#mapPines" transform="translate(586 203) scale(1.1)"/>
+                                    <use href="#mapPines" transform="translate(455 405) scale(.9)"/>
+                                    <use href="#mapPines" transform="translate(820 290) scale(.8)"/>
+                                </g>
+                                <path d="M190 145C280 100 336 111 438 190S607 251 735 230 803 330 500 390 670 431 820 416" fill="none" stroke="#80684b" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 13" opacity=".72"/>
+                                <g fill="#f3e7cb" stroke="#83735b" stroke-width="2" opacity=".8">
+                                    <path d="M68 188q12-22 26 0 14-22 27 0 14-22 28 0v12H68Z"/>
+                                    <path d="M545 131q12-20 25 0 14-20 28 0 13-20 27 0v12h-80Z"/>
+                                    <path d="M856 355q13-20 26 0 14-20 28 0 14-20 27 0v12h-81Z"/>
+                                </g>
+                                <g transform="translate(909 94)" fill="none" stroke="#74634d" stroke-width="3">
+                                    <circle r="30"/><circle r="23"/><path d="M0-24 5 0 0 24-5 0Z" fill="#9e684d"/>
+                                    <path d="M-23 0 0-5 23 0 0 5Z" fill="#ede0c2"/>
+                                </g>
+                                <text x="909" y="51" text-anchor="middle" fill="#685a47" font-size="17" font-family="serif">N</text>
+                            </svg>
+                            <div class="city-route" role="group" aria-label="Choose a region on the map"></div>
+                        </div>
                         <section class="selected-city-panel" aria-labelledby="selectedCityName">
                             <div class="selected-city-heading">
                                 <div>
