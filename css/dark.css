@@ -117,10 +117,6 @@
     background: #2b342d;
 }
 
-.cultivation-app:not(.dark) #saveCode {
-    color: var(--ink);
-}
-
 .cultivation-app:not(.dark) .story-list li,
 .cultivation-app:not(.dark) .settings-list li {
     background: rgb(255 255 255 / 25%);
