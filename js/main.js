@@ -5,6 +5,8 @@ var gameData = {
     coins: 0,
     days: 365 * 14,
     evil: 0,
+    daoEssence: 0,
+    rebirthUpgrades: {qi: 0, hunt: 0, study: 0},
     paused: false,
     timeWarpingEnabled: true,
 
@@ -29,6 +31,16 @@ var gameData = {
     huntCount: 0,
     playerHp: 300,
     selectedEnemy: null,
+    currentCity: "mortal-village",
+    travelDestination: null,
+    travelDaysRemaining: 0,
+    cityProgress: {
+        "mortal-village": 0,
+        "jadewood-forest": 0,
+        "azure-river-city": 0,
+        "cloudveil-summit": 0,
+        "heavenly-capital": 0,
+    },
     autoRecover: false,
     marketOffers: [],
     marketRefreshAt: 0,
@@ -54,6 +66,7 @@ const saveRecordKey = "main-save"
 const saveFormatName = "cultivation-chronicles-save"
 const saveFormatVersion = 1
 const maxEquippedItems = 10
+const maxRebirthUpgradeLevel = 5
 const marketRefreshInterval = 60 * 60 * 1000
 const mobileLayoutQuery = "(max-width: 760px), (orientation: landscape) and (max-height: 500px) and (max-width: 1100px)"
 const landscapeMobileQuery = "(orientation: landscape) and (max-height: 500px) and (max-width: 1100px)"
@@ -70,6 +83,75 @@ let lastRenderedHuntStrength = null
 let lastHuntingUnlocked = null
 
 const permanentUnlocks = ["Scheduling", "Shop", "Automation", "Quick task display"]
+
+const worldCityData = [
+    {
+        id: "mortal-village",
+        name: "Mortal Village",
+        description: "A quiet settlement where a cultivator's journey begins.",
+        icon: "house",
+        realm: 0,
+        stage: 1,
+        travelDays: 5,
+        baseQiRichness: 1,
+        richnessOffset: 1,
+        enemies: ["Duskfang Hare", "Ironback Boar", "Whispering Crow"],
+    },
+    {
+        id: "jadewood-forest",
+        name: "Jadewood Forest",
+        description: "Ancient woods where beasts absorb the forest's lively qi.",
+        icon: "tree",
+        realm: 0,
+        stage: 7,
+        travelDays: 5,
+        baseQiRichness: 1.12,
+        richnessOffset: 5,
+        enemies: ["Stormhorn Stag", "Jade Marsh Serpent"],
+    },
+    {
+        id: "azure-river-city",
+        name: "Azure River City",
+        description: "A bustling river port built over intersecting spirit veins.",
+        icon: "water",
+        realm: 1,
+        stage: 1,
+        travelDays: 12,
+        baseQiRichness: 0.94,
+        richnessOffset: 11,
+        enemies: ["Crimson Cliff Drake"],
+    },
+    {
+        id: "cloudveil-summit",
+        name: "Cloudveil Summit",
+        description: "A wind-scoured sanctuary where rare beasts nest above the clouds.",
+        icon: "mountain-sun",
+        realm: 2,
+        stage: 1,
+        travelDays: 24,
+        baseQiRichness: 1.2,
+        richnessOffset: 17,
+        enemies: ["Frostveil Spider", "Thunder Roc"],
+    },
+    {
+        id: "heavenly-capital",
+        name: "Heavenly Capital",
+        description: "The last known city, guarded by creatures of the upper realms.",
+        icon: "torii-gate",
+        realm: 4,
+        stage: 1,
+        travelDays: 40,
+        baseQiRichness: 1.05,
+        richnessOffset: 23,
+        enemies: ["Abyssal Kirin", "World-Eater Wyrm"],
+    },
+]
+
+const rebirthUpgradeData = [
+    {id: "qi", name: "Spirit-Vein Attunement", description: "+8% Qi generation per rank."},
+    {id: "hunt", name: "Beast-Slaying Legacy", description: "+8% combat strength per rank."},
+    {id: "study", name: "Inherited Insight", description: "+8% job and skill practice per rank."},
+]
 
 const jobBaseData = {
     "Beggar": {name: "Beggar", maxXp: 50, income: 5},
@@ -376,7 +458,11 @@ function getQiPerDay() {
     const meditation = gameData.taskData["Meditation"]?.level || 0
     const currentArtLevel = gameData.currentSkill?.level || 0
     const pathBonus = gameData.currentSkill?.baseData.qiBonus || 0
-    return (2 + meditation * 0.05 + currentArtLevel * 0.01) * (1 + pathBonus)
+    const city = worldCityData.find(candidate => candidate.id === gameData.currentCity)
+    const localRichness = gameData.travelDestination ? 0.85 : getCityQiMultiplier(city)
+    const legacyQiBonus = 1 + (gameData.rebirthUpgrades?.qi || 0) * 0.08
+    return (2 + meditation * 0.05 + currentArtLevel * 0.01)
+        * (1 + pathBonus) * localRichness * legacyQiBonus
 }
 
 function gainCultivationQi() {
@@ -490,7 +576,8 @@ function setCustomEffects() {
 function getCultivationFocus() {
     var meditationEffect = getBindedTaskEffect("Meditation")
     var butlerEffect = getBindedItemEffect("Butler")
-    return meditationEffect() * butlerEffect() * gameData.currentProperty.getEffect()
+    const legacyStudyBonus = 1 + (gameData.rebirthUpgrades?.study || 0) * 0.08
+    return meditationEffect() * butlerEffect() * gameData.currentProperty.getEffect() * legacyStudyBonus
 }
 
 function getEvil() {
@@ -632,7 +719,135 @@ function updateMarketButtonStates() {
 
 function openAscension() {
     const dialog = document.getElementById("ascensionDialog")
+    selectedRebirthMode = "ascension"
+    updateRebirthPanel()
     if (!dialog.open) dialog.showModal()
+}
+
+let selectedRebirthMode = "ascension"
+
+function getDaoEssenceReward() {
+    const age = daysToYears(gameData.days)
+    return 1 + gameData.realmIndex * 2 + Math.floor((gameData.stage - 1) / 3)
+        + Math.floor(Math.max(0, age - 14) / 50)
+}
+
+function getRebirthResetSummary(mode) {
+    const common = [
+        "Age returns to 14; job and skill levels and XP reset.",
+        "Realm, stage, current and lifetime Qi, spirit stones, and life-earned lifespan bonuses/penalties reset.",
+        "Return to Mortal Village and the Homeless setup; current travel, hunt target, and health reset.",
+        "Non-permanent task, item, and age unlocks must be earned again.",
+        "Story and battle logs are cleared and replaced with the new-life record.",
+    ]
+    if (mode === "forbidden") {
+        return common.concat("All recorded peak job and skill levels reset.")
+    }
+    return common.concat("Peak job and skill levels are kept for diminishing XP bonuses.")
+}
+
+function getRebirthCarrySummary() {
+    return [
+        "Inventory and equipped hunt treasures, including their stat bonuses.",
+        "Dao Essence, purchased upgrades, Demonic Qi, and rebirth counts.",
+        "Exploration progress and revealed city routes.",
+        "Permanent systems already unlocked.",
+        "Automation and game settings, lifetime hunt count, and current market rotation.",
+    ]
+}
+
+function updateRebirthPanel() {
+    const age = daysToYears(gameData.days)
+    const forbidden = selectedRebirthMode === "forbidden"
+    const available = age >= (forbidden ? 200 : 65)
+    const reward = getDaoEssenceReward()
+    document.getElementById("ascensionUnavailable").textContent = age < 25
+        ? `Your jade token awakens at age 25. Current age: ${age}.`
+        : `Current age: ${age} · ${cultivationRealms[gameData.realmIndex].name}, stage ${gameData.stage}.`
+    document.getElementById("ascensionUnavailable").classList.toggle("hidden", age >= 25)
+    document.getElementById("rebirthModeDescription").textContent = forbidden
+        ? `Forbidden rebirth grants ${getEvilGain().toFixed(1)} Demonic Qi and resets all recorded task peaks.`
+        : "Ascension keeps your peak task levels, which provide a diminishing practice bonus in the next life."
+    document.getElementById("daoEssenceRewardPreview").textContent =
+        `Estimated reward at your current age, realm, and stage: ${reward} Dao Essence.`
+
+    document.getElementById("ascensionModeButton").classList.toggle("selected", !forbidden)
+    document.getElementById("forbiddenModeButton").classList.toggle("selected", forbidden)
+    document.getElementById("forbiddenModeButton").disabled = age < 200
+    const confirmButton = document.getElementById("confirmRebirthButton")
+    confirmButton.textContent = forbidden ? "Begin forbidden rebirth" : "Begin ascension"
+    confirmButton.disabled = !available
+    confirmButton.title = available
+        ? ""
+        : `Reach age ${forbidden ? 200 : 65} to choose this path.`
+
+    const resetList = document.getElementById("rebirthResetList")
+    resetList.replaceChildren()
+    getRebirthResetSummary(selectedRebirthMode).forEach(entry => {
+        const row = document.createElement("li")
+        row.textContent = entry
+        resetList.appendChild(row)
+    })
+    const keepList = document.getElementById("rebirthKeepList")
+    keepList.replaceChildren()
+    getRebirthCarrySummary().forEach(entry => {
+        const row = document.createElement("li")
+        row.textContent = entry
+        keepList.appendChild(row)
+    })
+
+    const upgrades = document.getElementById("legacyUpgradeList")
+    upgrades.replaceChildren()
+    rebirthUpgradeData.forEach(upgrade => {
+        const level = gameData.rebirthUpgrades[upgrade.id] || 0
+        const cost = getRebirthUpgradeCost(level)
+        const card = document.createElement("article")
+        card.className = "legacy-upgrade-card"
+        const title = document.createElement("h4")
+        title.textContent = upgrade.name
+        const description = document.createElement("p")
+        description.textContent = upgrade.description
+        const rank = document.createElement("span")
+        rank.className = "legacy-upgrade-rank"
+        rank.textContent = `Rank ${level} / ${maxRebirthUpgradeLevel}`
+        const button = document.createElement("button")
+        button.className = "w3-button"
+        button.type = "button"
+        button.textContent = level >= maxRebirthUpgradeLevel ? "Max rank" : `Upgrade · ${cost} Dao Essence`
+        button.disabled = level >= maxRebirthUpgradeLevel || gameData.daoEssence < cost
+        button.onclick = () => buyRebirthUpgrade(upgrade.id)
+        card.append(title, description, rank, button)
+        upgrades.appendChild(card)
+    })
+}
+
+function setRebirthMode(mode) {
+    if (!["ascension", "forbidden"].includes(mode)) return
+    selectedRebirthMode = mode
+    updateRebirthPanel()
+}
+
+function getRebirthUpgradeCost(level) {
+    return 2 + level * 2
+}
+
+function buyRebirthUpgrade(upgradeId) {
+    const upgrade = rebirthUpgradeData.find(candidate => candidate.id === upgradeId)
+    if (!upgrade) return
+    const level = gameData.rebirthUpgrades[upgrade.id] || 0
+    const cost = getRebirthUpgradeCost(level)
+    if (level >= maxRebirthUpgradeLevel || gameData.daoEssence < cost) return
+    gameData.daoEssence -= cost
+    gameData.rebirthUpgrades[upgrade.id] = level + 1
+    addStoryEntry(`You refined ${upgrade.name} to rank ${level + 1}.`)
+    updateRebirthPanel()
+    updateUI()
+    saveGameData()
+}
+
+function confirmRebirth() {
+    if (selectedRebirthMode === "forbidden") rebirthTwo()
+    else rebirthOne()
 }
 
 function setPause() {
@@ -672,7 +887,9 @@ function setMisc(miscName) {
 function getAttributes() {
     const equipped = gameData.inventory.filter(item => item.equipped)
     const itemStat = key => equipped.reduce((total, item) => total + (item.stats?.[key] || 0), 0)
-    const strength = 10 + (gameData.taskData["Strength"]?.level || 0) + itemStat("strength")
+    const legacyHuntBonus = 1 + (gameData.rebirthUpgrades?.hunt || 0) * 0.08
+    const strength = (10 + (gameData.taskData["Strength"]?.level || 0) + itemStat("strength"))
+        * legacyHuntBonus
     const vitality = 10 + (gameData.taskData["Meditation"]?.level || 0) + itemStat("vitality")
     const dodge = Math.min(0.55, 0.02 + (gameData.taskData["Battle tactics"]?.level || 0) * 0.001 + itemStat("dodge"))
     const maxHealth = Math.round(100 + vitality * 20)
@@ -691,6 +908,23 @@ function isHuntingUnlocked() {
     return isEnemyUnlocked(enemyData[0])
 }
 
+function getCityQiMultiplier(city, year = daysToYears(gameData.days)) {
+    if (!city) return 1
+    const variation = Math.sin((year + city.richnessOffset) * 0.63) * 0.14
+        + Math.sin((year + city.richnessOffset) * 0.17) * 0.09
+    return Math.max(0.7, Math.min(1.3, city.baseQiRichness + variation))
+}
+
+function isCityUnlocked(city) {
+    const index = worldCityData.indexOf(city)
+    if (index === 0) return true
+    if (index < 0) return false
+    const previousCity = worldCityData[index - 1]
+    return (gameData.cityProgress[previousCity.id] || 0) >= 3
+        && (gameData.realmIndex > city.realm
+        || (gameData.realmIndex === city.realm && gameData.stage >= city.stage))
+}
+
 function updateHuntVisibility() {
     const button = document.getElementById("miscTabButton")
     const unlocked = isHuntingUnlocked()
@@ -700,7 +934,7 @@ function updateHuntVisibility() {
     document.getElementById("autoRecoverSettingWrap").classList.toggle("hidden", !unlocked)
     document.getElementById("automationSettingsPanel").classList.toggle("hidden", !unlocked && !automationUnlocked)
     if (lastHuntingUnlocked === false && unlocked) {
-        showToast("Hunting unlocked! You can now choose a beast to auto-hunt.")
+        showToast("World Map unlocked! Explore regions and hunt local beasts.")
     }
     lastHuntingUnlocked = unlocked
 }
@@ -730,13 +964,15 @@ function addInventoryItem(itemDefinition, fromHunt = false) {
 }
 
 function selectHuntEnemy(enemyName) {
+    if (gameData.travelDestination) return
     if (gameData.selectedEnemy === enemyName) {
         gameData.selectedEnemy = null
         activeHuntStartedAt = 0
         huntPausedAt = null
     } else {
         const enemy = enemyData.find(candidate => candidate.name === enemyName)
-        if (!enemy || !isEnemyUnlocked(enemy) || gameData.playerHp <= 0) return
+        const city = worldCityData.find(candidate => candidate.id === gameData.currentCity)
+        if (!enemy || !city?.enemies.includes(enemy.name) || !isEnemyUnlocked(enemy) || gameData.playerHp <= 0) return
         gameData.selectedEnemy = enemyName
         activeHuntStartedAt = Date.now()
         huntPausedAt = null
@@ -765,6 +1001,7 @@ function resolveHuntBattle(enemy) {
     if (victorious) {
         const stones = Math.round(enemy.reward * (1 + gameData.realmIndex * 0.2))
         gameData.coins += stones
+        awardCityProgress()
         const candidates = huntItemData.filter(item => enemy.drops.includes(item.name))
         const droppedItem = candidates[Math.floor(Math.random() * candidates.length)]
         const reward = droppedItem && Math.random() < droppedItem.dropChance
@@ -804,6 +1041,11 @@ function updateHuntTimer() {
     lastHuntUiUpdate = performance.now()
     const timer = document.getElementById("huntTimer")
     const progress = document.getElementById("huntProgress")
+    if (gameData.travelDestination) {
+        timer.textContent = `Traveling to ${getCityName(gameData.travelDestination)}. Hunting resumes after arrival.`
+        progress.style.width = "0%"
+        return
+    }
     const selected = enemyData.find(enemy => enemy.name === gameData.selectedEnemy)
     const targetUnlocked = selected && isEnemyUnlocked(selected)
     if (!selected || !targetUnlocked || gameData.playerHp <= 0) {
@@ -1012,10 +1254,219 @@ function formatItemStats(stats) {
 }
 
 function renderHunting() {
+    updateHuntVisibility()
+    renderCityRoute()
+    renderCityDetails(selectedWorldCityId || gameData.currentCity)
+}
+
+let selectedWorldCityId = null
+
+function getCity(cityId) {
+    return worldCityData.find(city => city.id === cityId)
+}
+
+function getCityName(cityId) {
+    return getCity(cityId)?.name || "unknown destination"
+}
+
+function getCityProgress(city) {
+    return Math.min(3, Math.max(0, gameData.cityProgress[city.id] || 0))
+}
+
+function awardCityProgress() {
+    const city = getCity(gameData.currentCity)
+    if (!city) return
+    const progress = getCityProgress(city)
+    if (progress >= 3) return
+    gameData.cityProgress[city.id] = progress + 1
+    if (progress + 1 === 3) {
+        addStoryEntry(`You charted the hunting grounds around ${city.name}. The next route is revealed.`)
+        showToast(`Exploration complete: ${city.name}.`)
+    }
+}
+
+function renderCityRoute() {
+    const route = document.getElementById("cityRoute")
+    route.replaceChildren()
+    worldCityData.forEach((city, index) => {
+        const unlocked = isCityUnlocked(city)
+        const current = gameData.currentCity === city.id && !gameData.travelDestination
+        const selected = (selectedWorldCityId || gameData.travelDestination || gameData.currentCity) === city.id
+        const node = document.createElement("button")
+        node.type = "button"
+        node.className = `city-node${unlocked ? " city-unlocked" : " city-locked"}${current ? " city-current" : ""}${selected ? " city-selected" : ""}`
+        node.setAttribute("aria-pressed", String(selected))
+        node.setAttribute("aria-label", `${city.name}, ${unlocked ? "unlocked" : "locked"}`)
+        node.disabled = !unlocked
+        node.onclick = () => {
+            selectedWorldCityId = city.id
+            renderHunting()
+        }
+
+        const marker = document.createElement("span")
+        marker.className = "city-marker"
+        marker.setAttribute("aria-hidden", "true")
+        const icon = document.createElement("i")
+        icon.className = `fa-solid fa-${unlocked ? city.icon : "lock"}`
+        marker.appendChild(icon)
+
+        const name = document.createElement("span")
+        name.className = "city-node-name"
+        name.textContent = city.name
+        const progress = document.createElement("span")
+        progress.className = "city-node-progress"
+        const progressCount = document.createElement("span")
+        progressCount.textContent = `${getCityProgress(city)} / 3 hunts`
+        const progressTrack = document.createElement("span")
+        progressTrack.className = "city-progress-track"
+        const progressFill = document.createElement("span")
+        progressFill.style.width = `${getCityProgress(city) / 3 * 100}%`
+        progressTrack.appendChild(progressFill)
+        progress.append(progressCount, progressTrack)
+        const state = document.createElement("span")
+        state.className = "city-node-state"
+        if (gameData.travelDestination === city.id) state.textContent = "Traveling"
+        else if (current) state.textContent = "Current location"
+        else if (unlocked) state.textContent = `${city.travelDays} travel days`
+        else {
+            const previousCity = worldCityData[index - 1]
+            const routeComplete = getCityProgress(previousCity) >= 3
+            state.textContent = routeComplete
+                ? `Reach ${cultivationRealms[city.realm].name}, stage ${city.stage}`
+                : `Explore ${previousCity.name}: ${getCityProgress(previousCity)} / 3`
+        }
+        node.append(marker, name, progress, state)
+        route.appendChild(node)
+    })
+}
+
+function travelToCity(cityId) {
+    const city = getCity(cityId)
+    if (!city || !isCityUnlocked(city) || city.id === gameData.currentCity
+        || gameData.travelDestination || gameData.playerHp <= 0) return
+    gameData.selectedEnemy = null
+    activeHuntStartedAt = 0
+    huntPausedAt = null
+    gameData.travelDestination = city.id
+    gameData.travelDaysRemaining = city.travelDays
+    selectedWorldCityId = city.id
+    addStoryEntry(`You set out from ${getCityName(gameData.currentCity)} for ${city.name}. The journey should take ${city.travelDays} days.`)
+    renderHunting()
+    updateUI()
+    saveGameData()
+}
+
+function advanceTravel(gameDaysElapsed) {
+    if (!gameData.travelDestination) return
+    if (gameData.selectedEnemy !== null) {
+        gameData.selectedEnemy = null
+        activeHuntStartedAt = 0
+        huntPausedAt = null
+    }
+    if (gameDaysElapsed <= 0) return
+    gameData.travelDaysRemaining = Math.max(0, gameData.travelDaysRemaining - gameDaysElapsed)
+    if (gameData.travelDaysRemaining > 0) return
+
+    const destination = getCity(gameData.travelDestination)
+    if (!destination) {
+        gameData.travelDestination = null
+        gameData.travelDaysRemaining = 0
+        return
+    }
+
+    gameData.currentCity = destination.id
+    gameData.travelDestination = null
+    gameData.travelDaysRemaining = 0
+    selectedWorldCityId = destination.id
+    resolveTravelEncounter(destination)
+    addStoryEntry(`You arrived in ${destination.name}.`)
+    renderHunting()
+    updateUI()
+    saveGameData()
+}
+
+function resolveTravelEncounter(destination) {
+    const roll = Math.random()
+    if (roll < 0.25) {
+        addStoryEntry(`The road to ${destination.name} was quiet and uneventful.`)
+    } else if (roll < 0.45) {
+        const stones = Math.max(10, Math.round(gameData.currentJob.getIncome() * 4))
+        gameData.coins += stones
+        addStoryEntry(`You found a small cache of spirit stones on the road to ${destination.name} (+${format(stones)} stones).`)
+    } else if (roll < 0.6) {
+        const loss = Math.min(gameData.coins, Math.ceil(gameData.coins * 0.08))
+        gameData.coins -= loss
+        addStoryEntry(`A bandit ambush on the road to ${destination.name} cost you ${format(loss)} spirit stones.`)
+    } else if (roll < 0.78) {
+        const damage = Math.max(1, Math.round(getAttributes().maxHealth * 0.1))
+        gameData.playerHp = Math.max(1, gameData.playerHp - damage)
+        addStoryEntry(`A mountain fever weakened you on the road to ${destination.name} (-${format(damage)} health).`)
+    } else {
+        const qiGain = Math.max(1, Math.round(getStageQiRequirement() * 0.04))
+        gameData.qi = Math.min(getStageQiRequirement(), gameData.qi + qiGain)
+        gameData.totalQi += qiGain
+        addStoryEntry(`A benevolent spirit blessed your journey to ${destination.name} (+${format(qiGain)} qi).`)
+    }
+}
+
+function updateTravelReadout() {
+    const status = document.getElementById("travelStatus")
+    const selectedCity = getCity(selectedWorldCityId || gameData.travelDestination || gameData.currentCity)
+    const currentCity = getCity(gameData.currentCity)
+    const richness = getCityQiMultiplier(currentCity)
+    document.getElementById("cityRichness").textContent = gameData.travelDestination
+        ? "Traveling · Qi generation -15%"
+        : `${currentCity?.name || "Unknown"} · Qi richness ${richness >= 1 ? "+" : ""}${Math.round((richness - 1) * 100)}% this year`
+
+    if (gameData.travelDestination) {
+        const destination = getCity(gameData.travelDestination)
+        const totalDays = destination?.travelDays || 1
+        const progress = Math.max(0, Math.min(100, (1 - gameData.travelDaysRemaining / totalDays) * 100))
+        status.classList.remove("hidden")
+        status.querySelector(".travel-status-text").textContent =
+            `Traveling from ${currentCity?.name} to ${destination?.name} · ${gameData.travelDaysRemaining.toFixed(1)} days remaining`
+        status.querySelector(".travel-progress-fill").style.width = `${progress}%`
+    } else {
+        status.classList.add("hidden")
+        status.querySelector(".travel-progress-fill").style.width = "0%"
+    }
+
+    const city = selectedCity || currentCity
+    const travelButton = document.getElementById("travelButton")
+    travelButton.textContent = city.id === gameData.currentCity
+        ? "You are here"
+        : `Travel · ${city.travelDays} days`
+    travelButton.disabled = !isCityUnlocked(city) || city.id === gameData.currentCity
+        || Boolean(gameData.travelDestination) || gameData.playerHp <= 0
+    document.getElementById("cityProgressLabel").textContent =
+        `Local exploration · ${getCityProgress(city)} / 3 hunts`
+    document.getElementById("cityProgressFill").style.width = `${getCityProgress(city) / 3 * 100}%`
+}
+
+function renderCityDetails(cityId) {
+    const city = getCity(cityId) || getCity(gameData.currentCity)
+    const title = document.getElementById("selectedCityName")
+    title.textContent = city.name
+    document.getElementById("selectedCityDescription").textContent = city.description
+    document.getElementById("travelButton").onclick = () => travelToCity(city.id)
+    updateTravelReadout()
+
     const huntList = document.getElementById("huntList")
     huntList.replaceChildren()
-    updateHuntVisibility()
-    enemyData.filter(isEnemyUnlocked).forEach(enemy => {
+    const enemies = city.enemies.map(name => enemyData.find(enemy => enemy.name === name)).filter(Boolean)
+    if (!isCityUnlocked(city)) {
+        const locked = document.createElement("p")
+        locked.className = "muted city-locked-message"
+        const index = worldCityData.indexOf(city)
+        const previousCity = worldCityData[index - 1]
+        locked.textContent = getCityProgress(previousCity) < 3
+            ? `Explore ${previousCity.name} to ${3 - getCityProgress(previousCity)} more victories to reveal this route.`
+            : `Reach ${cultivationRealms[city.realm].name}, stage ${city.stage} to travel here.`
+        huntList.appendChild(locked)
+        return
+    }
+
+    enemies.forEach(enemy => {
         const card = document.createElement("article")
         card.className = `hunt-card${gameData.selectedEnemy === enemy.name ? " hunting-selected" : ""}`
         const title = document.createElement("div")
@@ -1038,24 +1489,24 @@ function renderHunting() {
         actions.className = "hunt-actions"
         const huntButton = document.createElement("button")
         huntButton.className = "w3-button"
-        huntButton.textContent = gameData.selectedEnemy === enemy.name ? "Stop auto-hunt" : "Auto-hunt"
-        huntButton.disabled = gameData.playerHp <= 0
+        const unlocked = isEnemyUnlocked(enemy)
+        const presentHere = city.id === gameData.currentCity && !gameData.travelDestination
+        huntButton.textContent = !unlocked
+            ? "Locked"
+            : !presentHere ? "Travel here to hunt"
+                : gameData.selectedEnemy === enemy.name ? "Stop auto-hunt" : "Auto-hunt"
+        huntButton.disabled = !unlocked || !presentHere || gameData.playerHp <= 0
         huntButton.onclick = () => selectHuntEnemy(enemy.name)
-        actions.append(huntButton)
+        if (unlocked) actions.append(huntButton)
+        else {
+            const requirement = document.createElement("span")
+            requirement.className = "muted"
+            requirement.textContent = `Reach ${cultivationRealms[enemy.realm].name}, stage ${enemy.stage}, and strength ${enemy.strengthRequired}.`
+            actions.append(requirement)
+        }
         card.append(title, details, drops, actions)
         huntList.appendChild(card)
     })
-    const nextEnemy = enemyData.find(enemy => !isEnemyUnlocked(enemy))
-    if (nextEnemy) {
-        const card = document.createElement("article")
-        card.className = "hunt-card locked-enemy-card"
-        const title = document.createElement("h3")
-        title.textContent = "Unknown beast"
-        const requirements = document.createElement("p")
-        requirements.textContent = `Unlock requirement: reach ${cultivationRealms[nextEnemy.realm].name}, stage ${nextEnemy.stage}, and strength ${nextEnemy.strengthRequired}.`
-        card.append(title, requirements)
-        huntList.appendChild(card)
-    }
     document.getElementById("huntRecovery").classList.toggle("hidden", gameData.playerHp > 0)
 }
 
@@ -1412,6 +1863,7 @@ function updateText() {
 
     document.getElementById("evilDisplay").textContent = gameData.evil.toFixed(1)
     document.getElementById("evilGainDisplay").textContent = getEvilGain().toFixed(1)
+    document.getElementById("daoEssenceDisplay").textContent = format(gameData.daoEssence)
 
     document.getElementById("timeWarpingDisplay").textContent = "x" + gameData.taskData["Time warping"].getEffect().toFixed(2)
     document.getElementById("timeWarpingButton").textContent = gameData.timeWarpingEnabled ? "Disable warp" : "Enable warp"
@@ -1670,21 +2122,35 @@ function removeSpaces(string) {
 function rebirthOne() {
     if (daysToYears(gameData.days) < 65) return
     gameData.rebirthOneCount += 1
-
-    rebirthReset()
+    completeRebirth("ascension")
 }
 
 function rebirthTwo() {
     if (daysToYears(gameData.days) < 200) return
     gameData.rebirthTwoCount += 1
     gameData.evil += getEvilGain()
+    completeRebirth("forbidden")
+}
 
+function completeRebirth(mode) {
+    const essenceGained = getDaoEssenceReward()
+    gameData.daoEssence += essenceGained
     rebirthReset()
-
-    for (taskName in gameData.taskData) {
-        var task = gameData.taskData[taskName]
-        task.maxLevel = 0
+    if (mode === "forbidden") {
+        Object.values(gameData.taskData).forEach(task => {
+            task.maxLevel = 0
+        })
     }
+    const rebirthType = mode === "forbidden" ? "forbidden rebirth" : "ascension"
+    addStoryEntry(`A new life begins after ${rebirthType}. You gained ${essenceGained} Dao Essence.`)
+    showToast(`${rebirthType === "ascension" ? "Ascension" : "Forbidden rebirth"} complete · +${essenceGained} Dao Essence.`)
+    updateRebirthPanel()
+    renderHunting()
+    renderInventory()
+    updateUI()
+    const dialog = document.getElementById("ascensionDialog")
+    if (dialog.open) dialog.close()
+    saveGameData()
 }
 
 function rebirthReset() {
@@ -1705,13 +2171,15 @@ function rebirthReset() {
     gameData.lifespanPenalty = 0
     gameData.playerHp = 300
     gameData.selectedEnemy = null
+    gameData.currentCity = worldCityData[0].id
+    gameData.travelDestination = null
+    gameData.travelDaysRemaining = 0
+    selectedWorldCityId = gameData.currentCity
     activeHuntStartedAt = 0
     huntPausedAt = null
     gameData.storyLog = []
     gameData.battleLog = []
     gameData.lastLoggedYear = 14
-    addStoryEntry("A new life begins. Your realm, stage, and qi return to the beginning.")
-
     for (taskName in gameData.taskData) {
         var task = gameData.taskData[taskName]
         if (task.level > task.maxLevel) task.maxLevel = task.level
@@ -1928,10 +2396,11 @@ function validateGameSave(data) {
         }
     }
 
-    for (const field of ["coins", "days", "evil", "rebirthOneCount", "rebirthTwoCount"]) {
+    for (const field of ["coins", "days", "evil", "daoEssence", "rebirthOneCount", "rebirthTwoCount"]) {
         if (!Number.isFinite(data[field])) {
             throw new Error(`The save has an invalid ${field} value.`)
         }
+        if (data[field] < 0) throw new Error(`The save has an invalid ${field} value.`)
     }
     for (const field of ["paused", "timeWarpingEnabled"]) {
         if (typeof data[field] !== "boolean") {
@@ -1963,6 +2432,31 @@ function validateGameSave(data) {
     if ("selectedEnemy" in data && data.selectedEnemy !== null
         && !enemyData.some(enemy => enemy.name === data.selectedEnemy)) {
         throw new Error("The save has an invalid hunting target.")
+    }
+    if ("currentCity" in data && !worldCityData.some(city => city.id === data.currentCity)) {
+        throw new Error("The save has an invalid current region.")
+    }
+    if ("travelDestination" in data && data.travelDestination !== null
+        && !worldCityData.some(city => city.id === data.travelDestination)) {
+        throw new Error("The save has an invalid travel destination.")
+    }
+    if ("travelDaysRemaining" in data && (!Number.isFinite(data.travelDaysRemaining)
+        || data.travelDaysRemaining < 0
+        || data.travelDestination === null && data.travelDaysRemaining !== 0
+        || data.travelDestination && data.travelDaysRemaining > getCity(data.travelDestination).travelDays)) {
+        throw new Error("The save has an invalid travel duration.")
+    }
+    if ("cityProgress" in data && (!isRecord(data.cityProgress)
+        || Object.entries(data.cityProgress).some(([cityId, progress]) =>
+            !worldCityData.some(city => city.id === cityId)
+            || !Number.isInteger(progress) || progress < 0 || progress > 3))) {
+        throw new Error("The save has invalid region exploration progress.")
+    }
+    if ("rebirthUpgrades" in data && (!isRecord(data.rebirthUpgrades)
+        || rebirthUpgradeData.some(upgrade => !Number.isInteger(data.rebirthUpgrades[upgrade.id])
+            || data.rebirthUpgrades[upgrade.id] < 0
+            || data.rebirthUpgrades[upgrade.id] > maxRebirthUpgradeLevel))) {
+        throw new Error("The save has invalid permanent upgrades.")
     }
     if ("marketRefreshAt" in data && (!Number.isFinite(data.marketRefreshAt) || data.marketRefreshAt < 0)) {
         throw new Error("The save has an invalid market refresh time.")
@@ -2103,7 +2597,7 @@ function normalizeGameSave(data) {
         : []
     if (!Array.isArray(data.currentMisc) || normalized.currentMisc.length !== data.currentMisc.length) markRepaired()
 
-    for (const field of ["coins", "days", "evil", "rebirthOneCount", "rebirthTwoCount", "qi", "totalQi",
+    for (const field of ["coins", "days", "evil", "daoEssence", "rebirthOneCount", "rebirthTwoCount", "qi", "totalQi",
         "lifespanBonus", "lifespanStagesGranted", "lifespanPenalty", "huntCount", "marketRefreshAt", "playerHp"]) {
         if (!Number.isFinite(normalized[field]) || normalized[field] < 0) {
             normalized[field] = defaults[field]
@@ -2124,6 +2618,56 @@ function normalizeGameSave(data) {
         || normalized.realmIndex >= cultivationRealms.length) {
         normalized.realmIndex = defaults.realmIndex
         markRepaired()
+    }
+    if (!worldCityData.some(city => city.id === normalized.currentCity)) {
+        normalized.currentCity = worldCityData[0].id
+        markRepaired()
+    }
+    if (normalized.travelDestination !== null
+        && !worldCityData.some(city => city.id === normalized.travelDestination)) {
+        normalized.travelDestination = null
+        markRepaired()
+    }
+    if (!Number.isFinite(normalized.travelDaysRemaining) || normalized.travelDaysRemaining < 0
+        || !normalized.travelDestination && normalized.travelDaysRemaining !== 0) {
+        normalized.travelDaysRemaining = 0
+        normalized.travelDestination = null
+        markRepaired()
+    } else if (normalized.travelDestination
+        && normalized.travelDaysRemaining > getCity(normalized.travelDestination).travelDays) {
+        normalized.travelDaysRemaining = getCity(normalized.travelDestination).travelDays
+        markRepaired()
+    }
+    if (!isRecord(data.cityProgress)) {
+        normalized.cityProgress = {...defaults.cityProgress}
+        markRepaired()
+    } else {
+        normalized.cityProgress = {...defaults.cityProgress}
+        worldCityData.forEach(city => {
+            const progress = data.cityProgress[city.id]
+            if (Number.isInteger(progress) && progress >= 0) {
+                normalized.cityProgress[city.id] = Math.min(3, progress)
+                if (progress > 3) markRepaired()
+            } else if (progress !== undefined) {
+                markRepaired()
+            }
+        })
+    }
+    if (!isRecord(data.rebirthUpgrades)) {
+        normalized.rebirthUpgrades = {...defaults.rebirthUpgrades}
+        markRepaired()
+    } else {
+        normalized.rebirthUpgrades = {}
+        rebirthUpgradeData.forEach(upgrade => {
+            const level = data.rebirthUpgrades[upgrade.id]
+            if (Number.isInteger(level) && level >= 0) {
+                normalized.rebirthUpgrades[upgrade.id] = Math.min(maxRebirthUpgradeLevel, level)
+                if (level > maxRebirthUpgradeLevel) markRepaired()
+            } else {
+                normalized.rebirthUpgrades[upgrade.id] = 0
+                if (level !== undefined) markRepaired()
+            }
+        })
     }
     if (!Number.isInteger(data.lifespanStagesGranted) || data.lifespanStagesGranted < 0) {
         normalized.lifespanStagesGranted = normalized.realmIndex * 11 + normalized.stage - 1
@@ -2198,7 +2742,9 @@ function normalizeGameSave(data) {
         markRepaired()
     }
     if (normalized.selectedEnemy !== null
-        && !enemyData.some(enemy => enemy.name === normalized.selectedEnemy)) {
+        && (!enemyData.some(enemy => enemy.name === normalized.selectedEnemy)
+            || !getCity(normalized.currentCity)?.enemies.includes(normalized.selectedEnemy)
+            || normalized.travelDestination)) {
         normalized.selectedEnemy = null
         markRepaired()
     }
@@ -2336,6 +2882,7 @@ function restoreGameData(savedGameData) {
     replaceSaveDict(gameData.taskData, savedGameData.taskData)
     replaceSaveDict(gameData.itemData, savedGameData.itemData)
     gameData = savedGameData
+    selectedWorldCityId = gameData.travelDestination || gameData.currentCity
     if (needsYearMigration) gameData.lastLoggedYear = daysToYears(gameData.days)
     assignMethods()
     gameData.inventory.forEach(item => {
@@ -2405,6 +2952,7 @@ function updateUI() {
     hideEntities()
     gameData.playerHp = Math.min(gameData.playerHp, getAttributes().maxHealth)
     updateText()
+    updateTravelReadout()
     const strength = getAttributes().strength
     if (strength !== lastRenderedHuntStrength) {
         lastRenderedHuntStrength = strength
@@ -2421,7 +2969,9 @@ function updateYearlyChronicle() {
 }
 
 function update() {
+    const previousDays = gameData.days
     increaseDays()
+    advanceTravel(gameData.days - previousDays)
     updateYearlyChronicle()
     gainCultivationQi()
     updateHuntTimer()
