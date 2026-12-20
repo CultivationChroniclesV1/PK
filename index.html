@@ -139,7 +139,7 @@
             <div class="panel w3-margin-left tab-bar">
                 <div class="w3-button w3-bar-item tabButton" id="jobTabButton" onClick="setTab(this, 'jobs')">Job</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'skills')">Paths</div>
-                <button class="w3-button w3-bar-item tabButton hidden" id="miscTabButton" type="button" onClick="setTab(this, 'hunting')">Misc</button>
+                <button class="w3-button w3-bar-item tabButton hidden" id="miscTabButton" type="button" onClick="setTab(this, 'hunting')">Hunt</button>
                 <div class="w3-button w3-bar-item tabButton" id="shopTabButton" onClick="setTab(this, 'shop')">Market</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'chronicle')">Logs</div>
                 <div class="w3-button w3-bar-item tabButton" onClick="setTab(this, 'settings')" style="float: right">Settings</div>
@@ -263,15 +263,6 @@
                 </div>
 
                 <div class="tab" id="hunting">
-                    <section id="miscAutomationPanel" class="misc-automation-panel hidden" aria-label="Automation">
-                        <h2>Automation</h2>
-                        <p class="muted">Optional routines unlock as your cultivation advances.</p>
-                        <div id="settingsAutomation" class="hidden">
-                            <label class="auto-toggle"><input type="checkbox" id="autoPromote"><span>Automatically promote to the next eligible job</span></label>
-                            <label class="auto-toggle"><input type="checkbox" id="autoLearn"><span>Automatically train the lowest-level Dao practice</span></label>
-                        </div>
-                        <label id="autoRecoverSettingWrap" class="auto-toggle hidden"><input type="checkbox" id="autoRecoverSetting"><span>Automatically recover health after defeat</span></label>
-                    </section>
                     <section id="huntingGrounds" class="hidden" aria-label="Hunting grounds">
                         <h2>Hunting Grounds</h2>
                         <p class="muted">Choose a beast to hunt automatically. Combat health is separate from lifespan.</p>
@@ -347,20 +338,26 @@
 
                 <div class="tab" id="settings">
                     <ul>
+                        <li id="automationSettingsPanel" class="hidden">
+                            <h2>Automation</h2>
+                            <p>Optional routines unlock as your cultivation advances.</p>
+                            <div id="settingsAutomation" class="hidden">
+                                <label class="auto-toggle"><input type="checkbox" id="autoPromote"><span>Automatically promote to the next eligible job</span></label>
+                                <label class="auto-toggle"><input type="checkbox" id="autoLearn"><span>Automatically train the lowest-level Dao practice</span></label>
+                            </div>
+                            <label id="autoRecoverSettingWrap" class="auto-toggle hidden"><input type="checkbox" id="autoRecoverSetting"><span>Automatically recover health after defeat</span></label>
+                        </li>
                         <li>
-                            <h2>Spirit archive · Base64 save code</h2>
-                            <p>Backups are encoded JSON save states. The game itself autosaves only to this browser’s IndexedDB.</p>
-                            <textarea id="saveCode" rows="5" spellcheck="false" autocomplete="off" placeholder="Generate a code or paste a save code here"></textarea>
+                            <h2>Save backup</h2>
+                            <p>Your game autosaves in this browser. Export a text file to keep a portable backup.</p>
                             <div class="settings-actions">
-                                <button class="w3-button button" type="button" onClick="exportGameData()">Generate save code</button>
-                                <button class="w3-button button" type="button" onClick="copySaveCode()">Copy code</button>
-                                <button class="w3-button button" type="button" onClick="importGameData()">Import code</button>
+                                <button class="w3-button button" type="button" onClick="exportGameData()">Export save (.txt)</button>
                             </div>
                         </li>
                         <li>
                             <h2>Display</h2>
                             <button id="fullscreenButton" class="w3-button button" type="button" onClick="toggleFullscreen()">Fullscreen · landscape</button>
-                            <button class="w3-button button" type="button" onClick="setLightDarkMode()">Toggle cultivation theme</button>
+                            <button id="themeModeButton" class="w3-button button" type="button" onClick="setLightDarkMode()">Light mode</button>
                             <button class="w3-button button" type="button" onClick="openAscension()">Ascension</button>
                         </li>
                         <li>
