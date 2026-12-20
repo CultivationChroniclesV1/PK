@@ -1459,58 +1459,161 @@ textarea:focus-visible {
     text-align: center;
 }
 
+.world-map {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    aspect-ratio: 1000 / 560;
+    min-height: 300px;
+    max-height: 560px;
+    overflow: hidden;
+    border: 8px solid #554632;
+    border-radius: 12px;
+    background: #d7ccb0;
+    box-shadow: inset 0 0 0 3px #d2bd91, 0 4px 14px rgb(0 0 0 / 24%);
+}
+
+.world-map::before {
+    position: absolute;
+    z-index: 1;
+    inset: 5px;
+    border: 2px solid rgb(79 61 39 / 62%);
+    border-radius: 6px;
+    content: "";
+    pointer-events: none;
+}
+
+.world-map-art {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
 .city-route {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 8px;
+    position: absolute;
+    z-index: 2;
+    inset: 0;
 }
 
 .city-node {
+    position: absolute;
     display: grid;
-    min-width: 0;
-    min-height: 118px;
-    grid-template-rows: auto auto auto 1fr;
+    width: clamp(86px, 13%, 132px);
+    min-height: 0;
     justify-items: center;
-    gap: 5px;
-    padding: 10px 7px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    color: var(--ink);
-    background: var(--panel-deep);
+    gap: 3px;
+    padding: 0;
+    border: 0;
+    color: #3e3529;
+    background: transparent;
     text-align: center;
+    transform: translate(-50%, -50%);
 }
 
-.city-node:disabled {
-    cursor: not-allowed;
-    opacity: 0.62;
+.city-node:focus-visible {
+    outline: 3px solid #f5d477;
+    outline-offset: 3px;
+    border-radius: 8px;
 }
 
-.city-node.city-selected {
-    border-color: var(--gold);
-    box-shadow: inset 0 0 0 1px rgb(215 183 106 / 20%);
+.city-node:hover .city-marker,
+.city-node.city-selected .city-marker {
+    transform: scale(1.12);
 }
 
-.city-node.city-current .city-marker {
-    color: var(--gold);
+.city-node.city-locked {
+    color: #51493c;
+    opacity: 0.88;
 }
 
 .city-marker {
-    color: var(--jade);
+    display: grid;
+    width: clamp(34px, 4vw, 48px);
+    aspect-ratio: 1;
+    place-items: center;
+    border: 3px solid #433a2e;
+    border-radius: 50%;
+    color: #f0dfb1;
+    background: linear-gradient(145deg, #82745e, #473f33);
+    box-shadow: 0 2px 6px rgb(0 0 0 / 40%), inset 0 0 0 2px #c9b890;
     font-size: 16px;
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.city-node.city-unlocked .city-marker {
+    color: #eff8df;
+    background: linear-gradient(145deg, #73a779, #386448);
+}
+
+.city-node.city-current .city-marker {
+    border-color: #493c2c;
+    background: linear-gradient(145deg, #90cf9d, #397653);
+    box-shadow: 0 0 0 5px rgb(91 167 105 / 25%), 0 2px 8px rgb(0 0 0 / 42%), inset 0 0 0 2px #e5d19b;
+}
+
+.city-node.city-selected:not(.city-current) .city-marker {
+    box-shadow: 0 0 0 5px rgb(215 183 106 / 30%), 0 2px 8px rgb(0 0 0 / 42%), inset 0 0 0 2px #e5d19b;
+}
+
+.city-node.city-traveling .city-marker {
+    animation: map-travel-pulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes map-travel-pulse {
+    to {
+        box-shadow: 0 0 0 9px rgb(215 183 106 / 12%), 0 2px 8px rgb(0 0 0 / 42%), inset 0 0 0 2px #e5d19b;
+    }
 }
 
 .city-node-name {
-    font-size: 12px;
+    max-width: 100%;
+    padding: 2px 6px;
+    border: 1px solid rgb(78 62 43 / 70%);
+    border-radius: 4px;
+    background: rgb(247 239 218 / 92%);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 24%);
+    font-size: clamp(9px, 1vw, 12px);
     font-weight: 700;
-    line-height: 1.2;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+
+.city-node-state {
+    max-width: 100%;
+    padding: 1px 4px;
+    border-radius: 3px;
+    color: #f9f1dc;
+    background: rgb(54 47 37 / 82%);
+    font: 8px/1.25 system-ui, sans-serif;
 }
 
 .city-node-progress {
+    position: absolute;
+    top: 0;
+    right: 7px;
     display: grid;
-    width: 100%;
-    gap: 3px;
-    color: var(--muted);
-    font: 9px system-ui, sans-serif;
+    min-width: 20px;
+    height: 20px;
+    place-items: center;
+    border: 2px solid #f3ead4;
+    border-radius: 50%;
+    color: #fdf8e8;
+    background: #6f5940;
+    box-shadow: 0 1px 4px rgb(0 0 0 / 34%);
+    font: 700 8px system-ui, sans-serif;
+}
+
+.city-node.city-unlocked .city-node-progress {
+    background: #467550;
+}
+
+.city-node.city-selected .city-node-name {
+    border-color: #9c7435;
+    background: #fff3cc;
+}
+
+.city-node:active .city-marker {
+    transform: scale(.96);
 }
 
 .city-progress-track,
@@ -1531,12 +1634,6 @@ textarea:focus-visible {
     border-radius: inherit;
     background: linear-gradient(90deg, var(--jade-deep), var(--gold));
     transition: width 0.2s ease;
-}
-
-.city-node-state {
-    align-self: end;
-    color: var(--muted);
-    font: 9px/1.3 system-ui, sans-serif;
 }
 
 .travel-status {
@@ -2835,14 +2932,29 @@ textarea:focus-visible {
         padding: 6px 8px;
     }
 
-    .city-route {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 6px;
+    .world-map {
+        aspect-ratio: 1.32;
+        min-height: 0;
+        border-width: 5px;
     }
 
     .city-node {
-        min-height: 102px;
-        padding: 8px 6px;
+        width: clamp(76px, 23%, 112px);
+    }
+
+    .city-marker {
+        width: 34px;
+        font-size: 13px;
+    }
+
+    .city-node-state {
+        font-size: 7px;
+    }
+
+    .city-node-progress {
+        right: 2px;
+        min-width: 17px;
+        height: 17px;
     }
 
     .selected-city-heading {
@@ -2867,19 +2979,17 @@ textarea:focus-visible {
 }
 
 @media (orientation: landscape) and (max-height: 500px) and (max-width: 1100px) {
-    .city-route {
-        display: flex;
-        gap: 6px;
-        overflow-x: auto;
-        padding-bottom: 4px;
-        touch-action: pan-x;
+    .world-map {
+        aspect-ratio: 1000 / 560;
+        min-height: 260px;
     }
 
     .city-node {
-        min-width: 126px;
-        min-height: 88px;
-        flex: 0 0 126px;
-        padding: 6px;
+        width: clamp(84px, 13%, 112px);
+    }
+
+    .city-marker {
+        width: 36px;
     }
 
     .world-panel {

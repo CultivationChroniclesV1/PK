@@ -90,6 +90,8 @@ const worldCityData = [
         name: "Mortal Village",
         description: "A quiet settlement where a cultivator's journey begins.",
         icon: "house",
+        mapX: 19,
+        mapY: 28,
         realm: 0,
         stage: 1,
         travelDays: 5,
@@ -102,6 +104,8 @@ const worldCityData = [
         name: "Jadewood Forest",
         description: "Ancient woods where beasts absorb the forest's lively qi.",
         icon: "tree",
+        mapX: 43,
+        mapY: 24,
         realm: 0,
         stage: 7,
         travelDays: 5,
@@ -114,6 +118,8 @@ const worldCityData = [
         name: "Azure River City",
         description: "A bustling river port built over intersecting spirit veins.",
         icon: "water",
+        mapX: 75,
+        mapY: 40,
         realm: 1,
         stage: 1,
         travelDays: 12,
@@ -126,6 +132,8 @@ const worldCityData = [
         name: "Cloudveil Summit",
         description: "A wind-scoured sanctuary where rare beasts nest above the clouds.",
         icon: "mountain-sun",
+        mapX: 49,
+        mapY: 68,
         realm: 2,
         stage: 1,
         travelDays: 24,
@@ -138,6 +146,8 @@ const worldCityData = [
         name: "Heavenly Capital",
         description: "The last known city, guarded by creatures of the upper realms.",
         icon: "torii-gate",
+        mapX: 81,
+        mapY: 73,
         realm: 4,
         stage: 1,
         travelDays: 40,
@@ -1286,7 +1296,7 @@ function awardCityProgress() {
 }
 
 function renderCityRoute() {
-    const route = document.getElementById("cityRoute")
+    const route = document.querySelector("#cityRoute .city-route")
     route.replaceChildren()
     worldCityData.forEach((city, index) => {
         const unlocked = isCityUnlocked(city)
@@ -1294,10 +1304,16 @@ function renderCityRoute() {
         const selected = (selectedWorldCityId || gameData.travelDestination || gameData.currentCity) === city.id
         const node = document.createElement("button")
         node.type = "button"
-        node.className = `city-node${unlocked ? " city-unlocked" : " city-locked"}${current ? " city-current" : ""}${selected ? " city-selected" : ""}`
+        const traveling = gameData.travelDestination === city.id
+        node.className = `city-node${unlocked ? " city-unlocked" : " city-locked"}${current ? " city-current" : ""}${selected ? " city-selected" : ""}${traveling ? " city-traveling" : ""}`
+        node.style.left = `${city.mapX}%`
+        node.style.top = `${city.mapY}%`
         node.setAttribute("aria-pressed", String(selected))
-        node.setAttribute("aria-label", `${city.name}, ${unlocked ? "unlocked" : "locked"}`)
-        node.disabled = !unlocked
+        node.setAttribute("aria-label", `${city.name}, ${unlocked ? "unlocked" : "locked"}, exploration ${getCityProgress(city)} of 3`)
+        node.title = unlocked
+            ? `${city.name} · ${current ? "Current location" : `${city.travelDays} travel days`} · ${getCityProgress(city)} / 3 exploration victories`
+            : `${city.name} locked · ${getCityProgress(city)} / 3 exploration victories`
+        if (current) node.setAttribute("aria-current", "location")
         node.onclick = () => {
             selectedWorldCityId = city.id
             renderHunting()
@@ -1313,29 +1329,19 @@ function renderCityRoute() {
         const name = document.createElement("span")
         name.className = "city-node-name"
         name.textContent = city.name
-        const progress = document.createElement("span")
-        progress.className = "city-node-progress"
-        const progressCount = document.createElement("span")
-        progressCount.textContent = `${getCityProgress(city)} / 3 hunts`
-        const progressTrack = document.createElement("span")
-        progressTrack.className = "city-progress-track"
-        const progressFill = document.createElement("span")
-        progressFill.style.width = `${getCityProgress(city) / 3 * 100}%`
-        progressTrack.appendChild(progressFill)
-        progress.append(progressCount, progressTrack)
         const state = document.createElement("span")
         state.className = "city-node-state"
-        if (gameData.travelDestination === city.id) state.textContent = "Traveling"
+        if (traveling) state.textContent = "Traveling"
         else if (current) state.textContent = "Current location"
         else if (unlocked) state.textContent = `${city.travelDays} travel days`
         else {
             const previousCity = worldCityData[index - 1]
-            const routeComplete = getCityProgress(previousCity) >= 3
-            state.textContent = routeComplete
-                ? `Reach ${cultivationRealms[city.realm].name}, stage ${city.stage}`
-                : `Explore ${previousCity.name}: ${getCityProgress(previousCity)} / 3`
+            state.textContent = `Locked · ${getCityProgress(previousCity)} / 3`
         }
-        node.append(marker, name, progress, state)
+        const progress = document.createElement("span")
+        progress.className = "city-node-progress"
+        progress.textContent = `${getCityProgress(city)} / 3`
+        node.append(marker, name, state, progress)
         route.appendChild(node)
     })
 }
