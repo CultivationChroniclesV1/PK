@@ -2132,9 +2132,54 @@ function toggleQiRichnessInfo(button) {
         dialog.close()
         return
     }
-    dialog.showModal()
+
+    const positionDialog = () => {
+        const triggerRect = button.getBoundingClientRect()
+        dialog.style.left = "12px"
+        dialog.style.top = "12px"
+        const dialogRect = dialog.getBoundingClientRect()
+        const gap = 8
+        const margin = 12
+        let left = triggerRect.right + gap
+        if (left + dialogRect.width > window.innerWidth - margin) {
+            left = triggerRect.left - dialogRect.width - gap
+        }
+        left = Math.max(margin, Math.min(left, window.innerWidth - dialogRect.width - margin))
+        const top = Math.max(
+            margin,
+            Math.min(
+                triggerRect.top + (triggerRect.height - dialogRect.height) / 2,
+                window.innerHeight - dialogRect.height - margin,
+            ),
+        )
+        dialog.style.left = `${left}px`
+        dialog.style.top = `${top}px`
+    }
+    const dismissOutside = event => {
+        if (event.target !== button && !dialog.contains(event.target)) dialog.close()
+    }
+    const dismissOnEscape = event => {
+        if (event.key === "Escape") {
+            event.preventDefault()
+            dialog.close()
+        }
+    }
+    const cleanup = () => {
+        button.setAttribute("aria-expanded", "false")
+        document.removeEventListener("pointerdown", dismissOutside)
+        document.removeEventListener("keydown", dismissOnEscape)
+        window.removeEventListener("resize", positionDialog)
+        window.removeEventListener("scroll", positionDialog, true)
+    }
+
+    dialog.addEventListener("close", cleanup, {once: true})
+    dialog.show()
     button.setAttribute("aria-expanded", "true")
-    dialog.addEventListener("close", () => button.setAttribute("aria-expanded", "false"), {once: true})
+    positionDialog()
+    document.addEventListener("pointerdown", dismissOutside)
+    document.addEventListener("keydown", dismissOnEscape)
+    window.addEventListener("resize", positionDialog)
+    window.addEventListener("scroll", positionDialog, true)
 }
 
 function closeQiRichnessInfo() {

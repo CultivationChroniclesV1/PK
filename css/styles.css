@@ -551,35 +551,37 @@ input[type="checkbox"] {
 
 .qi-richness-dialog {
     position: fixed;
-    width: min(360px, calc(100vw - 32px));
+    width: min(270px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px);
+    margin: 0;
+    overflow: auto;
     border: 1px solid var(--gold);
-    border-radius: 12px;
-    padding: 20px;
+    border-radius: 8px;
+    padding: 12px 14px;
     color: var(--ink);
     background: linear-gradient(145deg, var(--panel-raised), var(--panel));
-    box-shadow: 0 16px 48px rgb(0 0 0 / 48%);
-}
-
-.qi-richness-dialog::backdrop {
-    background: rgb(0 0 0 / 72%);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 48%);
 }
 
 .qi-richness-dialog h2 {
-    margin: 0 32px 10px 0;
+    margin: 0 26px 6px 0;
     color: #e8d59f;
-    font-size: 18px;
+    font-size: 14px;
 }
 
 .qi-richness-dialog p {
     margin: 0;
     color: var(--muted);
-    font: 13px/1.5 system-ui, sans-serif;
+    font: 11px/1.4 system-ui, sans-serif;
 }
 
 .qi-richness-dialog .dialog-close {
     position: absolute;
-    top: 8px;
-    right: 12px;
+    top: 4px;
+    right: 6px;
+    min-width: 24px;
+    min-height: 24px;
+    padding: 2px 6px;
 }
 
 .hunt-list,
@@ -2075,6 +2077,10 @@ textarea:focus-visible {
         min-height: 100%;
         overflow-x: hidden;
         overflow-y: auto;
+    }
+
+    .qi-richness-dialog {
+        width: min(210px, calc(100vw - 24px));
     }
 
     .game-shell {
